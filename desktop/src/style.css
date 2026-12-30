@@ -479,3 +479,15 @@ dialog img {
 .tv .public-clue .amount {
   font-size: 0.58em;
 }
+
+.topics {
+  margin: 0.65rem 0 1rem;
+}
+.topics p {
+  white-space: pre-wrap;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.saved-game .primary {
+  margin-left: auto;
+}

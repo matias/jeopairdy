@@ -141,39 +141,71 @@ function App() {
           )}
           <h2>Saved Games</h2>
           {data.library.map((g) => (
-            <section key={g.id} className="row">
+            <section key={g.id} className="saved-game">
               <div className="grow">
                 <small>
-                  {new Date(g.createdAt).toLocaleDateString()} /{' '}
+                  {new Date(g.createdAt).toLocaleDateString()} · Difficulty:{' '}
                   {g.metadata?.difficulty}
                 </small>
-                <h3>{g.metadata?.topics}</h3>
+                <div className="topics">
+                  <b>Topics / Prompt</b>
+                  <p>{g.metadata?.topics}</p>
+                </div>
               </div>
-              <button onClick={async () => show(await run('report', g.id))}>
-                Review
-              </button>
-              <button onClick={() => edit(g)}>Edit</button>
-              <button onClick={() => run('export', g.id)}>Export</button>
-              <button
-                onClick={() =>
-                  confirm('Delete this game?') && run('delete', g.id)
-                }
-              >
-                Delete
-              </button>
-              <button
-                className="primary"
-                disabled={!!data.busy}
-                onClick={() => {
-                  if (
-                    !data.saved ||
-                    confirm('Replace the saved session with a new game?')
-                  )
-                    run('play', g.id);
-                }}
-              >
-                Load Game
-              </button>
+              <div className="row">
+                <button
+                  disabled={
+                    !!data.busy ||
+                    !g.metadata?.topics ||
+                    g.metadata.topics === 'Imported game'
+                  }
+                  onClick={async () => {
+                    if (!g.metadata) return;
+                    const draft = empty();
+                    if (
+                      JSON.stringify(data.draft) !== JSON.stringify(draft) &&
+                      !confirm(
+                        'Replace your current Create Game draft with these topics and difficulty?',
+                      )
+                    )
+                      return;
+                    await run('draft', {
+                      ...draft,
+                      topics: g.metadata.topics,
+                      difficulty: g.metadata.difficulty,
+                    });
+                    go('create');
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Reuse topics
+                </button>
+                <button onClick={async () => show(await run('report', g.id))}>
+                  Review
+                </button>
+                <button onClick={() => edit(g)}>Edit</button>
+                <button onClick={() => run('export', g.id)}>Export</button>
+                <button
+                  onClick={() =>
+                    confirm('Delete this game?') && run('delete', g.id)
+                  }
+                >
+                  Delete
+                </button>
+                <button
+                  className="primary"
+                  disabled={!!data.busy}
+                  onClick={() => {
+                    if (
+                      !data.saved ||
+                      confirm('Replace the saved session with a new game?')
+                    )
+                      run('play', g.id);
+                  }}
+                >
+                  Load Game
+                </button>
+              </div>
             </section>
           ))}
         </>
@@ -288,13 +320,14 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
             <label key={k}>
               {
                 [
-                  'Topics and themes',
+                  'Topics / Prompt',
                   'Audience and difficulty',
                   'Source material (optional)',
                   'Feedback for the next version',
                 ][i]
               }
               <textarea
+                rows={k === 'topics' ? 5 : 2}
                 value={draft[k]}
                 onChange={(e) => save({ ...draft, [k]: e.target.value })}
               />

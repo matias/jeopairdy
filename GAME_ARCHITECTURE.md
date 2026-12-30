@@ -29,6 +29,8 @@ The Mac orders eligible presses by estimated touch time with random exact ties. 
 
 SQLite stores the reusable library, draft, review reports, settings and one live session separately. Reopening preserves completed turns and scores. For safety an interrupted readiness check or empty live window returns to reading. A window with accepted buzzes closes to new presses and preserves the queue. An interrupted Final timer returns to the pre-timer state with saved answers. The server remembers the port when possible. A private reconnect QR can restore identity on a different origin.
 
+Saved Games displays the imported metadata prompt and difficulty. Reuse topics starts a fresh draft with those two fields only, after confirmation if another draft exists. The original game remains unchanged.
+
 Generation runs only on the Mac. Electron safeStorage encrypts the Gemini key using macOS Keychain protection. The library does not require network access. Each completed stage is saved before moving on. Review uses fresh Gemini requests for blind solving and auditing alongside text overlap checks. Defective items receive up to two repair passes. Warnings can be accepted, but incomplete games fail validation. Model IDs and optional grounding are configurable. The LAN server serves only the phone bundle and player protocol.
 
 ## Hosted web edition

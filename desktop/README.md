@@ -29,6 +29,8 @@ The original sound cues play from this checkout’s `public/jeopardy` folder. If
 
 In Settings save a personal Gemini API key and test both model IDs. Generation and review use the Gemini API and can incur charges. The models are editable because access varies. Optional Google Search grounding can incur extra costs. Supplied source text is sent to Google. Never put secrets in source material.
 
+After **Import JSON**, the game appears first in **Saved Games**. **Reuse topics** copies its topics and difficulty into a fresh, editable draft. It does not send anything to Gemini until you request a preview or generation.
+
 In Create, enter topics and audience, preview categories, provide feedback and revise the sample as desired. Generate both boards and Final. Review notes are collapsed to avoid spoilers. Resume an interrupted draft or skip a failed review with a warning. The library editor can change titles, categories, clues and responses or request individual replacements. Exported JSON includes the solutions. Import expects a GameConfig with two six-category boards, five complete pairs per category in ascending value order, and a complete Final.
 
 ## Verification
