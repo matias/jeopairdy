@@ -29,12 +29,13 @@ export type Phase =
   | 'write'
   | 'review'
   | 'finished';
-export function session(game: GameConfig, seconds = 20) {
+export function session(game: GameConfig, seconds = 10) {
   return {
     room: randomUUID(),
     game,
     seconds,
     finalSeconds: 60,
+    fill: null as null | { started: number; order: string[] },
     players: [] as Person[],
     round: 'jeopardy' as 'jeopardy' | 'doubleJeopardy',
     phase: 'lobby' as Phase,
@@ -140,6 +141,17 @@ export function advance(s: State, now: number) {
   }
   return false;
 }
+function startBoard(s: State, now: number) {
+  s.phase = 'board';
+  const order = s.game[s.round].categories.flatMap((c) =>
+    c.clues.map((q) => q.id),
+  );
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  s.fill = { started: now, order };
+}
 export function host(
   s: State,
   action: string,
@@ -162,14 +174,16 @@ export function host(
   switch (s.phase) {
     case 'lobby':
       if (action === 'remove') s.players = s.players.filter((x) => x.id !== id);
-      if (action === 'start' && s.players.length) s.phase = 'board';
+      if (action === 'start' && s.players.length) startBoard(s, now);
       break;
     case 'board': {
       if (action === 'next' && s.round === 'jeopardy') {
         s.round = 'doubleJeopardy';
+        startBoard(s, now);
         break;
       }
       if (action === 'final') {
+        s.fill = null;
         s.finalists = s.players
           .filter((p) => p.score > 0)
           .sort((a, b) => a.score - b.score)
@@ -182,6 +196,7 @@ export function host(
         .find((c) => c.id === id);
       if (action === 'select' && clue && !s.used.includes(id)) {
         s.used.push(id);
+        s.fill = null;
         s.clue = clue;
         s.buzzes = [];
         s.turn = '';

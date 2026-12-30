@@ -42,7 +42,7 @@ try {
     tokens: 0,
     hasKey: true,
     draft: empty(),
-    settings: { seconds: 20 },
+    settings: { seconds: 10 },
     library: [
       'Around the table',
       'Shakespeare, film & the stage',
@@ -129,6 +129,37 @@ try {
     s.buzzes = s.players.slice(0, 3).map((x) => ({ id: x.id }));
     await show({ s });
     await shot('clue');
+    await p.goto('about:blank');
+    await p.goto('file://' + resolve('dist/display.html') + '#tv');
+    await p.waitForFunction(() => typeof window.update === 'function');
+    const history = s.players.map((p, i) => ({
+      id: p.id,
+      response: i % 2 ? 'What is Ecuador?' : 'What is Colombia?',
+      wager: 100 + i * 100,
+      right: i % 2 === 1,
+    }));
+    const final = {
+      ...s,
+      clue: null,
+      turn: '',
+      phase: 'review',
+      history: history.slice(0, 6),
+      finalists: s.players.slice(6).map((p) => p.id),
+      step: 1,
+    };
+    await show({ s: final });
+    await shot('review');
+    assert.equal(await p.locator('.response').count(), 7);
+    assert.equal(await p.locator('footer strong').count(), 6);
+    await show({ s: { ...final, phase: 'finished', history, finalists: [] } });
+    await shot('finished');
+    assert.equal(await p.locator('.final-grid article').count(), 10);
+    assert.equal(await p.locator('.scores>div').count(), 10);
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight,
+      ),
+    );
     assert.deepEqual(errors, []);
   }
 } finally {

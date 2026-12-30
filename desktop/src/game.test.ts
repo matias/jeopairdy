@@ -318,3 +318,24 @@ test('Final locks wagers and duration on reveal, then accepts revisions until th
   advance(s, 15100);
   assert.equal(s.phase, 'review');
 });
+
+test('both rounds get a fresh fill order and use the ten-second default', () => {
+  const s = session(example());
+  addPlayer(s, 'Player');
+  assert.equal(s.seconds, 10);
+  for (const [action, now] of [
+    ['start', 100],
+    ['next', 5000],
+  ] as const) {
+    host(s, action, '', now);
+    assert.equal(s.fill?.started, now);
+    assert.deepEqual(
+      new Set(s.fill?.order),
+      new Set(
+        s.game[s.round].categories.flatMap((c) => c.clues.map((q) => q.id)),
+      ),
+    );
+  }
+  host(s, 'select', s.fill!.order[0], 8000);
+  assert.equal(s.fill, null);
+});

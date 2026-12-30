@@ -31,6 +31,7 @@ try {
   h.on('pageerror', (e) => console.error(e.message));
   await h.getByText('Saved Games').waitFor();
   await click(h, 'Settings');
+  assert.equal(await h.locator('[name=seconds]').inputValue(), '10');
   await h.locator('[name=seconds]').fill('3');
   await click(h, 'Save settings');
   await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
@@ -119,7 +120,20 @@ try {
   const a = await phone('Ada'),
     b = await phone('Ben');
   await trackAudio(tv);
+  async function boardFill() {
+    await tv.waitForFunction(() => {
+      const count = document.querySelectorAll(
+        '.board button:not(:empty)',
+      ).length;
+      return count > 0 && count < 30 && count % 5 === 0;
+    });
+    await tv.waitForFunction(
+      () =>
+        document.querySelectorAll('.board button:not(:empty)').length === 30,
+    );
+  }
   await click(h, 'Start game');
+  await boardFill();
   await heard(tv, 'board-fill.mp3');
   await tv.locator('.board').waitFor({ timeout: 5000 });
   assert.equal(await tv.locator('.board button').count(), 30);
@@ -180,6 +194,13 @@ try {
   await heard(tv, 'times-up.mp3');
   await click(h, 'Back to board');
   await click(h, 'Next round');
+  await boardFill();
+  assert.equal(
+    await tv.evaluate(
+      () => window.cues.filter((x) => x === 'jeopardy-board-fill.mp3').length,
+    ),
+    2,
+  );
   await click(h, 'Start Final');
   const timer = h.getByLabel('Answer time (seconds)');
   assert.equal(await timer.inputValue(), '60');
@@ -203,15 +224,33 @@ try {
   await b.getByPlaceholder('Your answer').fill('Ecuador');
   await click(b, 'Submit');
   await b.getByText('Saved · Ecuador').waitFor();
+  await h.getByText('1 of 1 answers submitted').waitFor();
+  await h
+    .locator('.scores>div')
+    .filter({ hasText: 'Ben' })
+    .getByText('Submitted')
+    .waitFor();
+  assert.equal(await tv.getByText('Submitted').count(), 0);
   await click(h, 'Save & exit');
   await click(h, 'Resume session');
   await h.getByText('Start 8 seconds').waitFor();
+  const reopening = desktop.waitForEvent('window');
+  await click(h, 'Open TV display');
+  const finalTV = await reopening;
+  await finalTV.getByText(/This South American country/).waitFor();
   await click(h, 'Start 8 seconds');
   await h.getByText('Reveal response').waitFor({ timeout: 13000 });
+  await finalTV.locator('.final-grid .current').waitFor();
+  assert.equal(await finalTV.locator('.response').count(), 0);
   await click(h, 'Reveal response');
+  await finalTV.locator('.response').getByText('Ecuador').waitFor();
+  assert.equal(await finalTV.locator('footer strong').count(), 0);
   await click(h, 'Reveal wager');
+  await finalTV.locator('footer strong').getByText('$100').waitFor();
   await click(h, 'Correct');
-  await h.getByText('Final standings').waitFor();
+  await finalTV.locator('.scores').getByText('$300').waitFor();
+  assert.equal(await finalTV.getByText('Final standings').count(), 0);
+  await finalTV.locator('.response').getByText('Ecuador').waitFor();
   await h.getByText('$300', { exact: true }).waitFor();
   const folder = resolve(
     await desktop.evaluate(({ app }) => app.getPath('userData')),

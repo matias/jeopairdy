@@ -101,3 +101,123 @@ export function PublicClue({ clue, reveal }: { clue: Clue; reveal: boolean }) {
     </section>
   );
 }
+
+// Keep the revealed text within its own cell even for long phone submissions.
+function Fitted({ text }: { text: string }) {
+  const node = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = node.current!;
+    const fit = () => {
+      el.style.fontSize = '';
+      let high = parseFloat(getComputedStyle(el).fontSize),
+        low = 8;
+      if (
+        el.scrollHeight <= el.clientHeight &&
+        el.scrollWidth <= el.clientWidth
+      )
+        return;
+      while (high - low > 0.5) {
+        const mid = (low + high) / 2;
+        el.style.fontSize = mid + 'px';
+        if (
+          el.scrollHeight > el.clientHeight ||
+          el.scrollWidth > el.clientWidth
+        )
+          high = mid;
+        else low = mid;
+      }
+      el.style.fontSize = low + 'px';
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    fit();
+    void document.fonts.ready.then(fit);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <div className="fitted" ref={node}>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+export function FinalReveals({
+  s,
+  money,
+}: {
+  s: State;
+  money: (amount: number) => string;
+}) {
+  const final = s.game.finalJeopardy;
+  const ids = [...s.history.map((entry) => entry.id), ...s.finalists];
+  const columns = ids.length > 5 ? Math.ceil(ids.length / 2) : ids.length;
+  return (
+    <>
+      <div className="final-question">
+        <b>{final.category}</b>
+        <Fitted text={final.clue} />
+        {s.phase === 'finished' && (
+          <div className="solution">
+            <Fitted text={final.answer} />
+          </div>
+        )}
+      </div>
+      {!!ids.length && (
+        <div
+          className="final-grid"
+          style={{
+            gridTemplateColumns: 'repeat(' + columns + ',minmax(0,1fr))',
+            gridTemplateRows:
+              ids.length > 5 ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)',
+          }}
+        >
+          {ids.map((id, i) => {
+            const player = s.players.find((p) => p.id === id)!;
+            const result = s.history[i];
+            const current = s.finalists[0] === id;
+            const response =
+              result?.response ??
+              (current && s.step >= 1
+                ? player.response || 'No response'
+                : undefined);
+            const wager =
+              result?.wager ??
+              (current && s.step >= 2 ? player.wager : undefined);
+            return (
+              <article
+                key={id}
+                className={current ? 'current' : result ? 'judged' : ''}
+              >
+                <header>
+                  <Fitted text={player.name} />
+                </header>
+                {response !== undefined ? (
+                  <div className="response">
+                    <Fitted text={response} />
+                  </div>
+                ) : (
+                  <div className="concealed" aria-label="Response hidden" />
+                )}
+                <footer
+                  className={
+                    result ? (result.right ? 'correct' : 'incorrect') : ''
+                  }
+                >
+                  {result && (
+                    <span>{result.right ? 'Correct' : 'Incorrect'}</span>
+                  )}
+                  {wager !== undefined && (
+                    <strong>
+                      {result ? (result.right ? '+' : '−') : ''}
+                      {money(wager)}
+                    </strong>
+                  )}
+                </footer>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

@@ -54,11 +54,16 @@ async function start() {
   let library = db.get<GameConfig[]>('library', [example()]);
   db.put('library', library);
   let settings = db.get('settings', {
-    seconds: 20,
+    seconds: 10,
     model: 'gemini-4-hydrogen',
     review: 'gemini-helium',
     search: false,
   });
+  if (!db.get('tenSecondDefault', false)) {
+    if (settings.seconds === 20)
+      db.put('settings', (settings = { ...settings, seconds: 10 }));
+    db.put('tenSecondDefault', true);
+  }
   if (!db.get('lowThinkingDefaults', false)) {
     for (const field of ['model', 'review'] as const)
       if (settings[field] === 'gemini-4-neon')
@@ -200,7 +205,8 @@ async function start() {
         view.turn = '';
         view.open = view.settle = view.allowance = 0;
         if (view.phase !== 'write') view.end = 0;
-        if (view.phase !== 'finished') view.history = [];
+        if (view.phase !== 'finished' && view.phase !== 'review')
+          view.history = [];
         if (
           !['wagers', 'finalRead', 'write', 'review', 'finished'].includes(
             view.phase,

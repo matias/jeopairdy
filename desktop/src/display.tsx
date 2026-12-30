@@ -8,7 +8,12 @@ import './style.css';
 import './host.css';
 import { GameTopics, Icon, matchesGame } from './HostTools';
 import { JeopardyTitle } from '../../components/JeopardyTitle';
-import { RoundHeading, PublicClue, useGameSound } from './presentation';
+import {
+  FinalReveals,
+  RoundHeading,
+  PublicClue,
+  useGameSound,
+} from './presentation';
 type Data = {
   s?: State;
   stats: { id: string; rtt: number }[];
@@ -725,6 +730,12 @@ function Game({ s, d }: { s: State; d: Data }) {
   }, []);
   const now = performance.now() + d.now;
   useGameSound(s, d.sound, d.unanswered);
+  const visible = s.fill
+    ? Math.max(0, Math.floor((now - s.fill.started) / 400)) * 5
+    : Infinity;
+  const hidden = (id: string) =>
+    s.used.includes(id) ||
+    (s.fill != null && s.fill.order.indexOf(id) >= visible);
   const cmd = (action: string, id = '', amount = 0) =>
     run('host', {
       action,
@@ -794,6 +805,11 @@ function Game({ s, d }: { s: State; d: Data }) {
                   Reconnect
                 </button>
               )}
+            {!tv && s.phase === 'write' && s.finalists.includes(p.id) && (
+              <span className={p.response ? 'received' : 'waiting'}>
+                {p.response ? 'Submitted' : 'Writing'}
+              </span>
+            )}
             {s.phase === 'lobby' && btn('remove', 'Remove', p.id, '')}
             {!tv && ['board', 'reveal'].includes(s.phase) && (
               <details className="adjust">
@@ -826,6 +842,14 @@ function Game({ s, d }: { s: State; d: Data }) {
         ))}
     </div>
   );
+  if (tv && (s.phase === 'review' || s.phase === 'finished'))
+    return (
+      <div className="final-screen">
+        <RoundHeading state={s} />
+        <FinalReveals s={s} money={money} />
+        {s.phase === 'finished' && scores}
+      </div>
+    );
   if (tv && s.clue)
     return (
       <>
@@ -916,10 +940,10 @@ function Game({ s, d }: { s: State; d: Data }) {
                     {c.clues.map((q) => (
                       <button
                         key={q.id}
-                        disabled={tv || s.used.includes(q.id)}
+                        disabled={tv || hidden(q.id)}
                         onClick={() => cmd('select', q.id)}
                       >
-                        {s.used.includes(q.id) ? '' : money(q.value)}
+                        {hidden(q.id) ? '' : money(q.value)}
                       </button>
                     ))}
                   </div>
@@ -1059,7 +1083,17 @@ function Game({ s, d }: { s: State; d: Data }) {
                     s.finalSeconds +
                     (s.finalSeconds === 1 ? ' second' : ' seconds'),
                 )}
-              {s.phase === 'write' && <h2>{left}s remaining</h2>}
+              {s.phase === 'write' && (
+                <>
+                  <h2>{left}s remaining</h2>
+                  {!tv && (
+                    <p role="status">
+                      {s.finalists.filter((id) => player(id)?.response).length}{' '}
+                      of {s.finalists.length} answers submitted
+                    </p>
+                  )}
+                </>
+              )}
               {s.phase === 'review' && next && (
                 <>
                   <h2>
@@ -1082,7 +1116,6 @@ function Game({ s, d }: { s: State; d: Data }) {
               )}
               {s.phase === 'finished' && (
                 <>
-                  <h2>Final standings</h2>
                   {s.history.map((r) => (
                     <p key={r.id}>
                       {player(r.id)?.name} · {r.response} ·{' '}
@@ -1095,7 +1128,7 @@ function Game({ s, d }: { s: State; d: Data }) {
             </section>
           )}
         </Layout>
-        {(!tv || ['finished', 'lobby'].includes(s.phase)) && scores}
+        {(!tv || s.phase === 'lobby') && scores}
       </Layout>
       {!tv && rejoin && (
         <dialog open>
