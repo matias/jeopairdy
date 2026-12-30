@@ -263,6 +263,18 @@ export function host(
         s.phase = 'write';
       }
       break;
+    case 'write':
+      if (
+        action === 'startReveals' &&
+        s.finalists.length &&
+        s.finalists.every(
+          (id) => s.players.find((player) => player.id === id)?.response,
+        )
+      ) {
+        s.end = now;
+        s.phase = 'review';
+      }
+      break;
     case 'review':
       if (id !== s.finalists[0] || !p) break;
       if (action === 'uncover' && s.step < 2) {

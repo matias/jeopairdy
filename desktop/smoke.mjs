@@ -221,6 +221,7 @@ try {
   console.log('PASS: local playback started for all four cues');
   await b.getByPlaceholder('Your answer').waitFor();
   assert.equal(await a.getByPlaceholder('Your answer').count(), 0);
+  assert.equal(await h.getByText('Lock answers & start reveals').count(), 0);
   await b.getByPlaceholder('Your answer').fill('Ecuador');
   await click(b, 'Submit');
   await b.getByText('Saved · Ecuador').waitFor();
@@ -239,7 +240,8 @@ try {
   const finalTV = await reopening;
   await finalTV.getByText(/This South American country/).waitFor();
   await click(h, 'Start 8 seconds');
-  await h.getByText('Reveal response').waitFor({ timeout: 13000 });
+  await click(h, 'Lock answers & start reveals');
+  await h.getByText('Reveal response').waitFor({ timeout: 2000 });
   await finalTV.locator('.final-grid .current').waitFor();
   assert.equal(await finalTV.locator('.response').count(), 0);
   await click(h, 'Reveal response');

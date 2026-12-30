@@ -757,6 +757,10 @@ function Game({ s, d }: { s: State; d: Data }) {
   const player = (id: string) => s.players.find((p) => p.id === id);
   const left = Math.max(0, Math.ceil((s.end - now) / 1000)),
     open = s.phase === 'live' && now >= s.open && left > 0;
+  const submitted =
+    s.phase === 'write' && !tv
+      ? s.finalists.filter((id) => player(id)?.response).length
+      : 0;
   const next = player(s.finalists[0]),
     f = s.game.finalJeopardy;
   const queue = s.buzzes.filter(
@@ -1088,12 +1092,15 @@ function Game({ s, d }: { s: State; d: Data }) {
                   <h2>{left}s remaining</h2>
                   {!tv && (
                     <p role="status">
-                      {s.finalists.filter((id) => player(id)?.response).length}{' '}
-                      of {s.finalists.length} answers submitted
+                      {submitted} of {s.finalists.length} answers submitted
                     </p>
                   )}
                 </>
               )}
+              {s.phase === 'write' &&
+                submitted > 0 &&
+                submitted === s.finalists.length &&
+                btn('startReveals', 'Lock answers & start reveals')}
               {s.phase === 'review' && next && (
                 <>
                   <h2>

@@ -339,3 +339,29 @@ test('both rounds get a fresh fill order and use the ten-second default', () => 
   host(s, 'select', s.fill!.order[0], 8000);
   assert.equal(s.fill, null);
 });
+
+test('early Final review requires all finalists, locks edits and reveals nothing automatically', () => {
+  const s = session(example());
+  const a = addPlayer(s, 'A'),
+    b = addPlayer(s, 'B');
+  addPlayer(s, 'Spectator');
+  a.score = 100;
+  b.score = 200;
+  host(s, 'start', '', 0);
+  host(s, 'final', '', 1);
+  host(s, 'show', '', 2);
+  host(s, 'timer', '', 3);
+  submit(s, a, 'first', 4);
+  submit(s, b, ' ', 5);
+  host(s, 'startReveals', '', 6);
+  assert.equal(s.phase, 'write');
+  submit(s, b, 'second', 7);
+  assert.equal(submit(s, a, 'revised', 8), true);
+  assert.equal(s.phase, 'write');
+  host(s, 'startReveals', '', 9);
+  assert.equal(s.phase, 'review');
+  assert.equal(s.step, 0);
+  assert.equal(s.end, 9);
+  assert.equal(submit(s, b, 'late', 10), false);
+  assert.equal(phoneState(s, a).response, 'revised');
+});
