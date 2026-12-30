@@ -1,3 +1,4 @@
+import { silent, gameSnapshot, type RecordEvent } from './logs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
@@ -91,6 +92,7 @@ export class Room {
         (a) => req.headers.host === a + ':' + this.port,
       ),
   });
+  record: RecordEvent = silent;
   port = 0;
   interval?: NodeJS.Timeout;
   constructor(
@@ -103,7 +105,8 @@ export class Room {
       this.peers.add(peer);
       socket.on('error', () => socket.terminate());
       socket.on('close', () => {
-        this.peers.delete(peer);
+        if (this.peers.delete(peer) && peer.id)
+          this.record('player.disconnected', { player: peer.id });
         this.update(false);
       });
       socket.on('message', (raw) => {
@@ -127,7 +130,10 @@ export class Room {
     if (addr && typeof addr !== 'string') this.port = addr.port;
     this.interval = setInterval(() => {
       const t = clock();
-      if (this.state && advance(this.state, t)) this.publish();
+      if (this.state && advance(this.state, t)) {
+        this.record('timer', { now: t, phase: this.state.phase });
+        this.publish();
+      }
       for (const peer of this.peers) {
         if (t - peer.last > 9000) {
           peer.socket.terminate();
@@ -198,15 +204,18 @@ export class Room {
         if (!match) throw Error('Ask the host for a new reconnect code.');
         m.secret = match.secret;
       }
-      const player =
-        s.players.find((x) => x.secret === m.secret) ??
-        addPlayer(s, String(m.name || ''));
+      const returning = s.players.find((x) => x.secret === m.secret);
+      const player = returning ?? addPlayer(s, String(m.name || ''));
       for (const old of this.peers)
         if (old.id === player.id) {
           old.id = undefined;
           old.socket.close(4001);
         }
       peer.id = player.id;
+      this.record(returning ? 'player.reconnected' : 'player.joined', {
+        player: player.id,
+        name: player.name,
+      });
       this.send(peer, { secret: player.secret });
       this.publish();
       return;
@@ -217,8 +226,13 @@ export class Room {
       m.tap !== undefined
         ? !s.clue || m.clueId !== s.clue.id
         : m.nonce !== s.nonce
-    )
+    ) {
+      this.record('stale', {
+        player: p.id,
+        kind: m.tap !== undefined ? 'tap' : m.ready ? 'ready' : 'submit',
+      });
       return;
+    }
     if (
       m.ready &&
       s.phase === 'check' &&
@@ -226,23 +240,52 @@ export class Room {
       now - peer.last < 3000 &&
       !s.ready.includes(p.id)
     ) {
+      this.record('ready', { player: p.id, now, sample: this.sample(peer) });
       s.ready.push(p.id);
       this.publish();
     } else if (m.tap !== undefined) {
       const sample = this.sample(peer);
+      const input = {
+        player: p.id,
+        clue: s.clue?.id,
+        local: m.tap,
+        received: now,
+        sample,
+        open: s.open,
+        end: s.end,
+      };
       if (!sample || !Number.isFinite(m.tap)) {
+        this.record('tap', { ...input, result: 'expired' });
         this.send(peer, { result: 'expired' });
         return;
       }
       const t = Math.min(now, m.tap + sample.offset);
       if (t < now - 1000) {
+        this.record('tap', { ...input, result: 'expired' });
         this.send(peer, { result: 'expired' });
         return;
       }
       const result = tap(s, p, t, now);
+      this.record('tap', {
+        ...input,
+        time: t,
+        result,
+        penalty: p.penalty,
+        settle: s.settle,
+      });
       this.send(peer, { result, penalty: p.penalty });
       if (result === 'accepted') this.publish();
-    } else if (submit(s, p, m.value, now)) this.publish();
+    } else if (m.value !== undefined) {
+      const accepted = submit(s, p, m.value, now);
+      this.record('submission', {
+        player: p.id,
+        phase: s.phase,
+        now,
+        accepted,
+        value: accepted ? m.value : undefined,
+      });
+      if (accepted) this.publish();
+    }
   }
   command(action: string, id: string, amount: number) {
     if (!this.state) return;
@@ -250,7 +293,16 @@ export class Room {
       20,
       ...[...this.peers].flatMap((p) => p.samples.slice(-4).map((x) => x.rtt)),
     );
-    host(this.state, action, id, clock(), delay, amount);
+    const now = clock();
+    this.record('host', {
+      action,
+      id,
+      amount,
+      now,
+      delay,
+      phase: this.state.phase,
+    });
+    host(this.state, action, id, now, delay, amount);
     if (action === 'remove')
       for (const p of this.peers) if (p.id === id) p.socket.close(4001);
     this.publish();
@@ -259,6 +311,7 @@ export class Room {
     const s = this.state;
     if (!s) return;
     s.revision++;
+    this.record('state', { state: gameSnapshot(s) });
     for (const peer of this.peers) {
       const p = s.players.find((x) => x.id === peer.id);
       if (p) this.send(peer, { state: phoneState(s, p) });

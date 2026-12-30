@@ -1,14 +1,17 @@
+import { randomUUID } from 'node:crypto';
+import { Logs, silent } from './logs';
 import { mkdtempSync } from 'node:fs';
 import {
   app,
   BrowserWindow,
   dialog,
   ipcMain,
+  shell,
   safeStorage,
   screen,
 } from 'electron';
 import { join } from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
 import { Room, addresses, clock } from './room';
 import { session, recover, type State } from './game';
@@ -41,6 +44,11 @@ else
     });
 async function start() {
   const db = new Store(join(app.getPath('userData'), 'games.sqlite'));
+  const logs = new Logs(
+    join(app.getPath('userData'), 'Logs'),
+    app.getVersion(),
+  );
+  logs.enabled = db.get('logging', true);
   let library = db.get<GameConfig[]>('library', [example()]);
   db.put('library', library);
   let settings = db.get('settings', {
@@ -148,6 +156,8 @@ async function start() {
       library: s ? [] : library,
       draft: s ? empty() : draft,
       busy,
+      logging: logs.enabled,
+      logError: logs.error,
       hasKey: !!db.get('key', ''),
       saved: !!saved,
       stats: room.stats(),
@@ -205,6 +215,13 @@ async function start() {
   }
   ipcMain.handle('command', async (event, action, data) => {
     if (event.sender !== host.webContents) throw Error('Host only');
+    if (action === 'logs') {
+      await mkdir(logs.directory, { recursive: true, mode: 0o700 });
+      await logs.flush();
+      const problem = await shell.openPath(logs.directory);
+      if (problem) throw Error(problem);
+      return;
+    }
     if (action === 'play' || action === 'resume') {
       if (!room.port) {
         try {
@@ -223,6 +240,11 @@ async function start() {
         if (!game) throw Error('Game not found');
         room.state = session(structuredClone(game), settings.seconds);
       }
+      room.record = logs.open('game', room.state.room);
+      room.record(action, {
+        game: room.state.game,
+        seconds: room.state.seconds,
+      });
       await link();
       room.publish();
     } else if (action === 'rejoin') {
@@ -241,6 +263,8 @@ async function start() {
         saved = null;
         db.put('live', null);
       }
+      room.record('exit', { phase: room.state?.phase });
+      room.record = silent;
       room.state = undefined;
       room.disconnect();
       tv?.close();
@@ -255,6 +279,13 @@ async function start() {
         s.round === data.round
       )
         room.command(data.action, data.id, data.amount);
+      else
+        room.record('host.stale', {
+          action: data.action,
+          id: data.id,
+          phase: data.phase,
+          turn: data.turn,
+        });
     } else if (action === 'settings') {
       if (
         !Number.isInteger(data.seconds) ||
@@ -276,6 +307,8 @@ async function start() {
         review: data.review.trim(),
         search: data.search,
       };
+      logs.enabled = data.logging !== false;
+      db.put('logging', logs.enabled);
       db.put('settings', settings);
     } else if (action === 'clearKey') db.put('key', '');
     else if (action === 'delete') {
@@ -306,14 +339,44 @@ async function start() {
           ),
         );
     } else if (action === 'draft' && !busy) {
+      if (!data.topics || data.topics !== draft.topics)
+        db.put('previousRun', '');
       draft = data;
       db.put('draft', draft);
     } else if (
       ['sample', 'generate', 'skip', 'test', 'replace'].includes(action) &&
       !busy
     ) {
-      const ask = gemini(key(), settings.model, settings.review);
+      const apiKey = key();
+      const id = randomUUID();
+      const record = logs.open('generation', id, apiKey);
+      const continuing =
+        action === 'generate' || action === 'skip' || action === 'sample';
+      const previous = continuing ? db.get('previousRun', '') : undefined;
+      if (continuing) db.put('previousRun', id);
+      record('start', {
+        action,
+        previous,
+        settings,
+        input: action === 'test' ? undefined : data,
+      });
+      let stage = '';
+      const ask = gemini(
+        apiKey,
+        settings.model,
+        settings.review,
+        (event, detail) => {
+          record(event, detail);
+          if (event === 'model.request') {
+            busy = stage + ' · ' + detail?.model + ' · request ' + detail?.call;
+            push();
+          }
+        },
+      );
       const checkpoint = (step: string) => {
+        if (step)
+          record('stage', { step, draft: continuing ? draft : undefined });
+        stage = step;
         busy = step;
         db.put('draft', draft);
         push();
@@ -339,12 +402,14 @@ async function start() {
             allPairs(g),
             ask,
           );
+          record('replacement', { revised });
           return revised;
         } else {
           draft = data;
           if (action === 'sample') {
             checkpoint('Exploring categories');
             draft.sample = await writeGrid(draft, ask, true);
+            record('sample', { sample: draft.sample });
           } else {
             checkpoint('Preparing');
             await generate(
@@ -355,8 +420,10 @@ async function start() {
               action === 'skip',
             );
             const game = compile(draft);
+            record('compiled', { game, notes: draft.notes });
             saveGame(game);
             db.put('report:' + game.id, draft.notes);
+            db.put('previousRun', '');
             draft = empty();
             return {
               title: game.metadata!.topics,
@@ -364,15 +431,20 @@ async function start() {
             };
           }
         }
+      } catch (e) {
+        record('failure', { step: busy, message: String(e) });
+        throw e;
       } finally {
+        record('end', { step: busy });
         checkpoint('');
       }
     } else if (action === 'report') return db.get('report:' + data, []);
     push();
   });
   host.on('closed', () => {
+    room.record('quit', { phase: room.state?.phase });
     if (room.port) room.stop();
     db.db.close();
-    app.quit();
+    void logs.flush().then(() => app.quit());
   });
 }

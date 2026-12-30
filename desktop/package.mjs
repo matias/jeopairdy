@@ -12,17 +12,18 @@ import { dirname, resolve } from 'node:path';
 const require = createRequire(import.meta.url);
 if (process.platform !== 'darwin') throw Error('Package on macOS');
 const source = resolve(dirname(require('electron')), '../..');
-const output = resolve('release/Jeopairdy.app');
+const directory = process.env.JEOPAIRDY_RELEASE_DIR || 'release';
+const output = resolve(directory, 'Jeopairdy.app');
 const pkg = output + '.new';
 if (existsSync(pkg)) throw Error('An unfinished build exists at ' + pkg);
-mkdirSync('release', { recursive: true });
+mkdirSync(directory, { recursive: true });
 execFileSync('ditto', [source, pkg]);
 const contents = pkg + '/Contents',
   resources = contents + '/Resources',
   info = contents + '/Info.plist';
 renameSync(
   resources + '/default_app.asar',
-  resolve('release/default_app.asar'),
+  resolve(directory, 'default_app.asar'),
 );
 renameSync(contents + '/MacOS/Electron', contents + '/MacOS/Jeopairdy');
 for (const [k, v] of Object.entries({

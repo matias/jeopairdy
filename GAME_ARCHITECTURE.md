@@ -33,6 +33,12 @@ Saved Games displays the imported metadata prompt and difficulty. Reuse topics s
 
 Generation runs only on the Mac. Electron safeStorage encrypts the Gemini key using macOS Keychain protection. The library does not require network access. Each completed stage is saved before moving on. Review uses fresh Gemini requests for blind solving and auditing alongside text overlap checks. Defective items receive up to two repair passes. Warnings can be accepted, but incomplete games fail validation. Model IDs and optional grounding are configurable. The LAN server serves only the phone bundle and player protocol.
 
+### Local diagnostics
+
+The main process writes ordered JSONL files under the Electron userData Logs directory. Generation traces capture inputs, checkpoints, requests, visible response text, model versions, usage, failures and the compiled game ID. The game log uses the room ID across restarts and includes the initial config, host actions, joins, reconnects, timing decisions and state revisions. The renderer never serves logs to phones. The files are owner-only, unencrypted, and retained until removed. Settings controls future logging. Never log raw socket envelopes, credentials, reconnect secrets or HTTP headers.
+
+The writer snapshots before mutations and queues disk appends separately from buzzer decisions. The offline replay command verifies completed generation traces using recorded responses and prints game timelines. See [desktop logging instructions](desktop/README.md#local-logs).
+
 ## Hosted web edition
 
 ### Overview

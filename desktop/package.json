@@ -8,7 +8,8 @@
     "start": "pnpm build && electron .",
     "smoke": "node smoke.mjs",
     "test": "node --import tsx --test src/*.test.ts",
-    "package": "pnpm build && node package.mjs"
+    "package": "pnpm build && node package.mjs",
+    "replay": "node --import tsx replay.mjs"
   },
   "dependencies": {
     "qrcode": "^1.5.4",

@@ -1,3 +1,4 @@
+import { silent, type RecordEvent } from './logs';
 // Keep desktop instructions independent of the hosted prompt's fixed board sizes and
 // expert-only upper values. The same audience selects the calibration for every pass.
 const editor = `You write concise spoken trivia for a group game. Style each clue as a statement, with a response phrased as a question. Aim for at most 30 words per clue. Use precise facts with one defensible answer. Use playful but useful category names. Blend supplied themes across subjects instead of making a board of obvious topic labels.
@@ -16,54 +17,95 @@ export type Ask = (
   review?: boolean,
   search?: boolean,
 ) => Promise<any>;
-export function gemini(key: string, model: string, reviewModel: string): Ask {
+export function gemini(
+  key: string,
+  model: string,
+  reviewModel: string,
+  record: RecordEvent = silent,
+): Ask {
+  let calls = 0;
   return async (prompt, review, search) => {
     if (!key) throw Error('Add a Gemini key in Settings.');
     const id = review ? reviewModel : model;
     if (!/^[a-z0-9.-]+$/i.test(id))
       throw Error('Check the model ID in Settings.');
-    const res = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' +
-        id +
-        ':generateContent',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        signal: AbortSignal.timeout(180000),
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: prompt + '\nRespond only with valid JSON.' }],
-            },
-          ],
-          ...(search
-            ? { tools: [{ google_search: {} }] }
-            : { generationConfig: { responseMimeType: 'application/json' } }),
-        }),
-      },
-    );
-    if (!res.ok)
-      throw Error(
-        'Gemini ' +
+    const call = ++calls;
+    const started = performance.now();
+    const body = {
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: prompt + '\nRespond only with valid JSON.' }],
+        },
+      ],
+      ...(search
+        ? { tools: [{ google_search: {} }] }
+        : { generationConfig: { responseMimeType: 'application/json' } }),
+    };
+    record('model.request', {
+      call,
+      role: review ? 'review' : 'generation',
+      model: id,
+      body,
+    });
+    try {
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
           id +
-          ' returned ' +
-          res.status +
-          '. Check key, quota and model access, then retry.',
+          ':generateContent',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key,
+          },
+          signal: AbortSignal.timeout(180000),
+          body: JSON.stringify(body),
+        },
       );
-    const answer = ((await res.json()) as any).candidates?.[0];
-    const raw = answer?.content?.parts
-      ?.filter((p: any) => !p.thought)
-      .map((p: any) => p.text)
-      .join('')
-      .trim();
-    if (!raw) throw Error('Empty Gemini reply. Retry this step.');
-    const data = JSON.parse(
-      raw.replace(/^\x60{3}(json)?\s*/i, '').replace(/\x60{3}$/, ''),
-    );
-    if (search && !answer?.groundingMetadata?.groundingChunks?.length)
-      data.unverified = true;
-    return data;
+      const payload = (await res.json()) as any;
+      const answer = payload.candidates?.[0];
+      const raw = answer?.content?.parts
+        ?.filter((p: any) => !p.thought)
+        .map((p: any) => p.text)
+        .join('');
+      record('model.response', {
+        call,
+        status: res.status,
+        durationMs: performance.now() - started,
+        model: payload.modelVersion,
+        usage: payload.usageMetadata,
+        finish: answer?.finishReason,
+        grounding: answer?.groundingMetadata?.groundingChunks,
+        raw,
+        error: payload.error?.message,
+      });
+      if (!res.ok)
+        throw Error(
+          'Gemini ' +
+            id +
+            ' returned ' +
+            res.status +
+            '. Check key, quota and model access, then retry.',
+        );
+      if (!raw) throw Error('Empty Gemini reply. Retry this step.');
+      const data = JSON.parse(
+        raw
+          .trim()
+          .replace(/^\x60{3}(json)?\s*/i, '')
+          .replace(/\x60{3}$/, ''),
+      );
+      if (search && !answer?.groundingMetadata?.groundingChunks?.length)
+        data.unverified = true;
+      return data;
+    } catch (e) {
+      record('model.error', {
+        call,
+        durationMs: performance.now() - started,
+        message: String(e),
+      });
+      throw e;
+    }
   };
 }
 function words(x: string): string[] {

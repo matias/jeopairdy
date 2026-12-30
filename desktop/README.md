@@ -45,3 +45,18 @@ pnpm build
 The smoke test opens the packaged app with disposable data, a simulated external screen and two Electron browser windows. It exercises early taps, the countdown, late turns, scoring, Final and session recovery. Allow over a minute for the real Final timer. The hosted production build runs separately.
 
 Physical checks still matter. Try 4–5 people, then 8 if available. Compare phones in Timing diagnostics, test screen sleep, TV removal and Wi-Fi reconnection. Observe close finishes and ask if the order felt right. Estimated input times cannot prove physical touch order. The browser clock and client input reports assume trusted players. HTTP and WebSockets are local and unencrypted. Use a private network, never expose the port to the internet.
+
+## Local logs
+
+Use **Settings → Open Logs** or **Open Logs** during generation. Logging is on by default. To opt out, uncheck **Save generation and game logs on this Mac** and save settings. Remove old files in Finder when no longer needed. Files stay on this Mac until deleted and are unencrypted. They can contain private source material, complete prompts and solutions, player names, wagers and responses. Do not share them without review.
+
+Each generation attempt has its own JSON Lines file. Follow the previous run ID across previews and retries. Inspect stage checkpoints, model IDs, request bodies, returned text, token counts when available, timings, failures and final review notes. A saved game ID links a compiled game to the play event. Game logs append across resume. They include the initial board, clock measurements at readiness and buzz time, tap decisions, host commands, snapshots, turns and scores. Each tap uses milliseconds. Subtract open from time for the estimated press offset or from received for the network arrival offset.
+
+From the repository root run the following with a specific file path from Finder.
+
+```sh
+pnpm --dir desktop replay "$HOME/Library/Application Support/Jeopairdy/Logs/generation-<id>.jsonl"
+pnpm --dir desktop replay "$HOME/Library/Application Support/Jeopairdy/Logs/game-<id>.jsonl"
+```
+
+Completed generation and preview logs can exercise the current generation code with recorded model text, offline and without a key. This checks the request sequence and compares output with the original. Changes to prompts or redacted input can make comparison fail. Other runs produce a timeline. Game playback is a textual timeline of recorded decisions, not an interactive simulation. Logging is asynchronous, so a crash can lose the last pending writes.

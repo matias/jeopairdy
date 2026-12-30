@@ -20,6 +20,8 @@ type Data = {
   busy: string;
   settings: { seconds: number; model: string; review: string; search: boolean };
   hasKey: boolean;
+  logging: boolean;
+  logError: boolean;
   saved: boolean;
 };
 declare global {
@@ -93,6 +95,14 @@ function App() {
             ))
           )}
         </header>
+      )}
+      {!tv && data.logError && (
+        <aside>
+          Some log entries could not be saved. Check available disk space.
+        </aside>
+      )}
+      {!tv && data.busy && (
+        <button onClick={() => run('logs')}>Open Logs</button>
       )}
       {data.busy && <aside>{data.busy}…</aside>}
       {data.s ? (
@@ -227,6 +237,7 @@ function Settings({ d }: { d: Data }) {
             ...x,
             seconds: Number(x.seconds),
             search: !!x.search,
+            logging: !!x.logging,
           });
           (form.elements.namedItem('key') as HTMLInputElement).value = '';
           set('Saved');
@@ -268,6 +279,15 @@ function Settings({ d }: { d: Data }) {
           />{' '}
           Use Google Search for review (may incur additional charges)
         </label>
+        <label>
+          <input type="checkbox" name="logging" defaultChecked={d.logging} />{' '}
+          Save generation and game logs on this Mac
+        </label>
+        <p>
+          Logs include prompts, source material, model replies, player names,
+          answers and scores. Files are unencrypted. You can delete them in
+          Finder.
+        </p>
         <button className="primary">Save settings</button>
       </form>
       <button
@@ -285,6 +305,7 @@ function Settings({ d }: { d: Data }) {
       >
         Forget key
       </button>{' '}
+      <button onClick={() => run('logs')}>Open Logs</button>
       {msg}
     </section>
   );

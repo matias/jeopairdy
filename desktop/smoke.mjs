@@ -1,8 +1,12 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { _electron } from 'playwright-core';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 const desktop = await _electron.launch({
-  executablePath: resolve('release/Jeopairdy.app/Contents/MacOS/Jeopairdy'),
+  executablePath: resolve(
+    process.env.JEOPAIRDY_RELEASE_DIR || 'release',
+    'Jeopairdy.app/Contents/MacOS/Jeopairdy',
+  ),
   args: ['--isolated-test'],
   timeout: 20000,
 });
@@ -197,6 +201,29 @@ try {
   await click(h, 'Correct');
   await h.getByText('Final standings').waitFor();
   await h.getByText('$300', { exact: true }).waitFor();
+  const folder = resolve(
+    await desktop.evaluate(({ app }) => app.getPath('userData')),
+    'Logs',
+  );
+  const file = readdirSync(folder).find((name) => name.startsWith('game-'));
+  assert.ok(file);
+  const text = readFileSync(resolve(folder, file), 'utf8');
+  const events = text
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+  assert.ok(events.some((e) => e.event === 'tap' && e.data.result === 'early'));
+  assert.ok(
+    events.some((e) => e.event === 'tap' && e.data.result === 'accepted'),
+  );
+  assert.ok(events.some((e) => e.event === 'resume'));
+  assert.ok(
+    events.some(
+      (e) => e.event === 'state' && e.data.state.phase === 'finished',
+    ),
+  );
+  assert.doesNotMatch(text, /"(secret|nonce|apiKey|headers)":/);
+  console.log('PASS: gameplay log', events.length, 'events');
   console.log(
     'PASS: packaged Mac host, two phones, simulated TV, delayed queue, scoring, resume',
   );
