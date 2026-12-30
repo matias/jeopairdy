@@ -15,6 +15,10 @@ See [the Mac setup and playtest guide](desktop/README.md). The original hosted a
 
 The public TV window opens independently of monitor count. On a single screen it is a resizable window with a distinct title for window sharing. With an extended screen the host can move the same window there in full screen. Casting is handled by external software.
 
+The desktop display reuses the hosted JeopardyTitle component. The build embeds Gyparody, Swiss 911, Korinna and Univers from `public/fonts` for offline rendering. The TV shows score cards above the board. For regular clues, `presentation.tsx` shows the round heading, category, value and fitted clue text, adding the solution only at reveal. Timing and queue details remain on the host. The phone uses a stationary, nonselectable pointer-down button.
+
+The TV plays the existing local lobby, board fill, timeout and Final cues through `lib/audio.ts`. When no TV window is open the host handles playback. The desktop build references the local `public/jeopardy` audio directory by file URL. Rebuild after moving the repository.
+
 ### Time and turns
 
 The server compares monotonic times. It estimates each phone’s clock offset from the lowest round-trip sample among recent probes. The phone timestamps a pointer-down event before waiting for a reply. The host waits up to 1.2 seconds for readiness confirmations. If some are missing, it offers Retry or Proceed Anyway. Once committed, the common opening is at least 300 ms in the future. Every pre-open tap resets that player's 250 ms penalty. Holding or tapping during a post-open penalty does not queue input.

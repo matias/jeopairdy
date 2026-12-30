@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { phoneState } from './room';
 import './style.css';
+import { JeopardyTitle } from '../../components/JeopardyTitle';
 const room = location.search.slice(1),
   rejoin = location.hash.slice(1),
   key = 'player:' + room;
@@ -68,9 +69,9 @@ function Phone() {
           );
           flash(
             m.result === 'early'
-              ? 'Too soon!'
+              ? ''
               : m.result === 'locked'
-                ? 'Wait'
+                ? ''
                 : m.result === 'accepted'
                   ? 'Buzzed in'
                   : m.result === 'expired'
@@ -122,8 +123,8 @@ function Phone() {
   if (!s)
     return (
       <main className="phone">
-        <small>JEOPAIRDY / PLAYER</small>
-        <h1>Take a seat</h1>
+        <JeopardyTitle />
+        <h2>Join Game</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -133,11 +134,11 @@ function Phone() {
           <input
             required
             maxLength={26}
-            placeholder="Your name"
+            placeholder="Enter your name"
             value={name}
             onChange={(e) => rename(e.target.value)}
           />
-          <button>Join game</button>
+          <button>Join</button>
         </form>
         {message}
       </main>
@@ -176,8 +177,8 @@ function Phone() {
           {s.phase === 'finished'
             ? 'Game over'
             : s.phase === 'board'
-              ? 'Choosing a clue…'
-              : 'You’re in!'}
+              ? 'Wait for the clue...'
+              : 'Waiting for the game to start...'}
         </h2>
       ) : (wager || writing) && s.eligible ? (
         <form
@@ -227,6 +228,7 @@ function Phone() {
                         ? 'go'
                         : '')
             }
+            draggable={false}
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={(e) => {
               e.preventDefault();
@@ -238,18 +240,18 @@ function Phone() {
             }}
             onKeyUp={() => (held.current = false)}
           >
-            {label}
+            <span>{label}</span>
           </button>
           <p>
             {active
               ? Math.ceil((s.end - now) / 1000) + 's left'
               : closed
                 ? 'Buzzers closed'
-                : 'Wait for the red button'}
+                : 'Wait for the clue...'}
           </p>
         </>
       ) : (
-        <h2>Final round · Watch the board</h2>
+        <h2>Final Jeopardy</h2>
       )}
     </main>
   );

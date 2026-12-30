@@ -4,6 +4,8 @@ import type { State } from './game';
 import type { GameConfig } from '../../shared/types';
 import { empty, allPairs, type Draft } from './config';
 import './style.css';
+import { JeopardyTitle } from '../../components/JeopardyTitle';
+import { RoundHeading, PublicClue, useGameSound } from './presentation';
 type Data = {
   s?: State;
   stats: { id: string; rtt: number }[];
@@ -59,9 +61,9 @@ function App() {
       )}
       {!tv && (
         <header>
-          <b>
-            Jeopairdy<span>.</span>
-          </b>
+          <div className="grow">
+            <JeopardyTitle />
+          </div>
           {data.s ? (
             <>
               <button onClick={() => run('tv')}>
@@ -96,7 +98,7 @@ function App() {
       {data.s ? (
         <Game d={data} s={data.s} />
       ) : tv ? (
-        <h1>Jeopairdy</h1>
+        <JeopardyTitle />
       ) : editing ? (
         <Editor g={editing} done={() => edit(undefined)} />
       ) : page === 'settings' ? (
@@ -112,15 +114,14 @@ function App() {
       ) : (
         <>
           <section className="hero">
-            <small>LOCAL PLAY / UP TO 10 PLAYERS</small>
-            <h1>Game night</h1>
+            <h1>Host Game</h1>
             <button className="primary" onClick={() => go('create')}>
-              ＋ Create game
+              Create Game
             </button>{' '}
             <button onClick={() => run('import')}>Import JSON</button>{' '}
             {data.saved && (
               <button className="gold" onClick={() => run('resume')}>
-                Resume session →
+                Resume session
               </button>
             )}
           </section>
@@ -138,7 +139,7 @@ function App() {
               </details>
             </section>
           )}
-          <h2>Library</h2>
+          <h2>Saved Games</h2>
           {data.library.map((g) => (
             <section key={g.id} className="row">
               <div className="grow">
@@ -171,7 +172,7 @@ function App() {
                     run('play', g.id);
                 }}
               >
-                Host →
+                Load Game
               </button>
             </section>
           ))}
@@ -274,7 +275,7 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   }
   return (
     <section>
-      <h1>Build a game</h1>
+      <h1>Create Game</h1>
       {!d.hasKey && (
         <p>
           Enter your Gemini key in Settings to generate. Prompts and supplied
@@ -436,6 +437,7 @@ function Game({ s, d }: { s: State; d: Data }) {
     return () => clearInterval(t);
   }, []);
   const now = performance.now() + d.now;
+  useGameSound(s, tv || !d.tvOpen);
   const cmd = (action: string, id = '', amount = 0) =>
     run('host', {
       action,
@@ -472,7 +474,9 @@ function Game({ s, d }: { s: State; d: Data }) {
           <div key={p.id} className={p.id === s.turn ? 'chosen' : ''}>
             {p.id === s.control ? '★ ' : ''}
             {p.name}
-            <strong>{money(p.score)}</strong>
+            <strong className={p.score < 0 ? 'negative' : ''}>
+              {money(p.score)}
+            </strong>
             {!tv && (
               <small>
                 {d.stats.find((a) => a.id === p.id)?.rtt ?? 'Offline'}
@@ -512,8 +516,17 @@ function Game({ s, d }: { s: State; d: Data }) {
         ))}
     </div>
   );
+  if (tv && s.clue)
+    return (
+      <>
+        <RoundHeading state={s} />
+        <PublicClue clue={s.clue} reveal={s.phase === 'reveal'} />
+      </>
+    );
   return (
     <>
+      {tv && <RoundHeading state={s} />}
+      {tv && s.phase === 'board' && scores}
       {!tv && !d.external && (
         <aside>
           Private controls · Share only the TV Display window. Mirroring the
@@ -524,7 +537,7 @@ function Game({ s, d }: { s: State; d: Data }) {
         <section className="row">
           <img width="310" src={d.qr} alt="Join code" />
           <div className="grow">
-            <small>JEOPAIRDY / {s.players.length} OF 10</small>
+            <small>Players: {s.players.length} / 10</small>
             <h1>Scan to join</h1>
             <p>Connect to the same Wi-Fi as the host.</p>
             {!tv && (
@@ -542,18 +555,18 @@ function Game({ s, d }: { s: State; d: Data }) {
                 {!d.ips.length && (
                   <aside>Connect to Wi-Fi before hosting.</aside>
                 )}
-                {s.players.length > 0 && btn('start', 'Start game →')}
+                {s.players.length > 0 && btn('start', 'Start game')}
               </>
             )}
           </div>
         </section>
       ) : s.phase === 'board' ? (
         <>
-          <div className="row">
-            <h2 className="grow">
-              {double ? 'Double Jeopairdy' : 'Jeopairdy'}
-            </h2>
-            {!tv && (
+          {!tv && (
+            <div className="row">
+              <h2 className="grow">
+                {double ? 'Double Jeopairdy' : 'Jeopairdy'}
+              </h2>
               <button
                 onClick={() => {
                   if (
@@ -565,15 +578,17 @@ function Game({ s, d }: { s: State; d: Data }) {
                     cmd(double ? 'final' : 'next');
                 }}
               >
-                {double ? 'Start Final' : 'Next round'} →
+                {double ? 'Start Final' : 'Next round'}
               </button>
-            )}
-            {!tv && !double && (
-              <button onClick={() => confirm('Skip to Final?') && cmd('final')}>
-                Skip to Final
-              </button>
-            )}
-          </div>
+              {!double && (
+                <button
+                  onClick={() => confirm('Skip to Final?') && cmd('final')}
+                >
+                  Skip to Final
+                </button>
+              )}
+            </div>
+          )}
           <div className="board">
             {round.categories.map((c) => (
               <div key={c.id}>
@@ -594,31 +609,26 @@ function Game({ s, d }: { s: State; d: Data }) {
       ) : s.clue ? (
         <section className="stage">
           <small>
-            {s.clue.category} / {money(s.clue.value)}
+            {s.clue.category}
+            <span className="amount">{money(s.clue.value)}</span>
           </small>
           <h1>{s.clue.clue}</h1>
-          {(!tv || s.phase === 'reveal') && (
-            <h2 className="answer">{s.clue.answer}</h2>
-          )}
-          {s.phase === 'read' &&
-            (tv ? 'Wait for the signal' : btn('unlock', 'Unlock buzzers'))}
+          <h2 className="answer">{s.clue.answer}</h2>
+          {s.phase === 'read' && btn('unlock', 'Unlock buzzers')}
           {s.phase === 'check' && 'Checking connections…'}
-          {s.phase === 'blocked' &&
-            (tv ? (
-              'Please wait'
-            ) : (
-              <>
-                <p>
-                  Not ready ·{' '}
-                  {s.players
-                    .filter((p) => !s.ready.includes(p.id))
-                    .map((p) => p.name)
-                    .join(', ')}
-                </p>
-                {btn('unlock', 'Retry')}
-                {btn('proceed', 'Proceed anyway', '', '')}
-              </>
-            ))}
+          {s.phase === 'blocked' && (
+            <>
+              <p>
+                Not ready ·{' '}
+                {s.players
+                  .filter((p) => !s.ready.includes(p.id))
+                  .map((p) => p.name)
+                  .join(', ')}
+              </p>
+              {btn('unlock', 'Retry')}
+              {btn('proceed', 'Proceed anyway', '', '')}
+            </>
+          )}
           {s.phase === 'live' && (
             <>
               <h2 className={open ? 'signal' : ''}>
@@ -642,7 +652,7 @@ function Game({ s, d }: { s: State; d: Data }) {
               )}
             </>
           )}
-          {s.phase === 'reveal' && btn('board', 'Back to board →')}
+          {s.phase === 'reveal' && btn('board', 'Back to board')}
           {!tv && s.buzzes.length > 0 && (
             <details>
               <summary>Timing diagnostics · estimates from opening</summary>
@@ -663,7 +673,7 @@ function Game({ s, d }: { s: State; d: Data }) {
         </section>
       ) : (
         <section className="stage">
-          <small>FINAL / {f.category}</small>
+          <small>{f.category}</small>
           {s.phase === 'wagers' ? (
             <>
               <h1>Place your wagers</h1>
@@ -734,7 +744,7 @@ function Game({ s, d }: { s: State; d: Data }) {
           )}
         </section>
       )}
-      {scores}
+      {(!tv || ['finished', 'lobby'].includes(s.phase)) && scores}
       {!tv && rejoin && (
         <dialog open>
           <h3>Private reconnect code</h3>

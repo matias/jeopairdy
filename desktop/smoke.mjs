@@ -16,15 +16,40 @@ const click = (p, name) =>
     .click({ timeout: 5000 });
 try {
   const h = await desktop.firstWindow();
+  await desktop.evaluate(({ app, BrowserWindow }) => {
+    for (const win of BrowserWindow.getAllWindows())
+      win.webContents.setAudioMuted(true);
+    app.on('web-contents-created', (_, contents) =>
+      contents.setAudioMuted(true),
+    );
+  });
   h.setDefaultTimeout(6000);
   h.on('pageerror', (e) => console.error(e.message));
-  await h.getByText('Game night').waitFor();
+  await h.getByText('Host Game').waitFor();
   await click(h, 'Settings');
   await h.locator('[name=seconds]').fill('3');
   await click(h, 'Save settings');
   await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
   await click(h, 'Library');
-  await click(h, 'Host →');
+  async function trackAudio(page) {
+    await page.evaluate(() => {
+      window.cues = [];
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = async function () {
+        await play.call(this);
+        window.cues.push(this.src.split('/').pop());
+      };
+    });
+  }
+  const heard = (page, file) =>
+    page.waitForFunction(
+      (name) => window.cues.includes('jeopardy-' + name),
+      file,
+      { timeout: 5000 },
+    );
+  await trackAudio(h);
+  await click(h, 'Load Game');
+  await heard(h, 'intro-full.ogg');
   if (process.env.JEOPAIRDY_CAPTURE)
     await h.screenshot({ path: process.env.JEOPAIRDY_CAPTURE + '-host.png' });
   const url = await h.getByText(/^http:/).textContent();
@@ -82,19 +107,41 @@ try {
     );
     const p = await win;
     p.setDefaultTimeout(6000);
-    await p.getByPlaceholder('Your name').fill(name);
-    await click(p, 'Join game');
-    await p.getByText('You’re in!').waitFor();
+    await p.getByPlaceholder('Enter your name').fill(name);
+    await click(p, 'Join');
+    await p.getByText('Waiting for the game to start...').waitFor();
     return p;
   }
   const a = await phone('Ada'),
     b = await phone('Ben');
-  await click(h, 'Start game →');
+  await trackAudio(tv);
+  await click(h, 'Start game');
+  await heard(tv, 'board-fill.mp3');
   await tv.locator('.board').waitFor({ timeout: 5000 });
   assert.equal(await tv.locator('.board button').count(), 30);
+  await tv.evaluate(() => document.fonts.ready);
+  if (process.env.JEOPAIRDY_CAPTURE)
+    await tv.screenshot({ path: process.env.JEOPAIRDY_CAPTURE + '-board.png' });
   await click(h, '$200');
   await tv.getByText('Our nearest star').waitFor({ timeout: 5000 });
-  await click(a, 'Wait');
+  await tv.evaluate(() => document.fonts.ready);
+  assert.equal(await tv.locator('.scores').count(), 0);
+  assert.equal(
+    await tv.evaluate(() => document.fonts.check('20px Korinna')),
+    true,
+  );
+  if (process.env.JEOPAIRDY_CAPTURE)
+    await tv.screenshot({ path: process.env.JEOPAIRDY_CAPTURE + '-clue.png' });
+  const button = a.locator('.buzz');
+  const before = await button.boundingBox();
+  await button.hover();
+  await a.mouse.down();
+  assert.deepEqual(await button.boundingBox(), before);
+  assert.equal(
+    await button.evaluate((el) => getComputedStyle(el).userSelect),
+    'none',
+  );
+  await a.mouse.up();
   await a.getByText('Too soon!').first().waitFor();
   await click(h, 'Unlock buzzers');
   if (process.env.JEOPAIRDY_CAPTURE) {
@@ -107,27 +154,41 @@ try {
   await h.getByText(/Up next/).waitFor();
   assert.equal(await tv.locator('.answer').count(), 0);
   await h.getByText('Buzzers closed').waitFor();
+  assert.doesNotMatch(
+    await tv.locator('body').innerText(),
+    /BUZZER|ADA|BEN|UP NEXT|CLOSED|ANSWERS/i,
+  );
   await click(h, 'Incorrect');
-  await tv.getByText('Ben answers').waitFor({ timeout: 5000 });
+  await h.getByText('Ben answers').waitFor({ timeout: 5000 });
   assert.equal(await tv.locator('.answer').count(), 0);
   await click(h, 'Correct');
   await tv.locator('.answer').waitFor({ timeout: 5000 });
-  await click(h, 'Back to board →');
+  if (process.env.JEOPAIRDY_CAPTURE)
+    await tv.screenshot({
+      path: process.env.JEOPAIRDY_CAPTURE + '-answer.png',
+    });
+  await click(h, 'Back to board');
   await h.evaluate(() => {
     window.confirm = () => true;
   });
-  await click(h, 'Next round →');
-  await click(h, 'Start Final →');
+  await click(h, '$400');
+  await click(h, 'Unlock buzzers');
+  await heard(tv, 'times-up.mp3');
+  await click(h, 'Back to board');
+  await click(h, 'Next round');
+  await click(h, 'Start Final');
   await b.getByPlaceholder('Wager').fill('100');
   await click(b, 'Submit');
   await b.getByText('Saved · 100').waitFor();
   await click(h, 'Show final clue');
   await click(h, 'Start 60 seconds');
+  await heard(tv, 'think.mp3');
+  console.log('PASS: local playback started for all four cues');
   await b.getByPlaceholder('Your answer').fill('Ecuador');
   await click(b, 'Submit');
   await b.getByText('Saved · Ecuador').waitFor();
   await click(h, 'Save & exit');
-  await click(h, 'Resume session →');
+  await click(h, 'Resume session');
   await h.getByText('Start 60 seconds').waitFor();
   await click(h, 'Start 60 seconds');
   await h.getByText('Reveal response').waitFor({ timeout: 67000 });
