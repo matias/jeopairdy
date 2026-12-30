@@ -21,6 +21,8 @@ The TV plays the existing local lobby, board fill, timeout and Final cues throug
 
 During creation, `stream.ts` parses Gemini SSE for host-only previews in `CreationBoard.tsx`. The host receives partial categories and complete pairs until the entire response validates. Only validated boards enter the draft. The three tabs show review outcomes per clue. The status bar counts reported tokens for completed calls in this attempt.
 
+Generation controls are host-only and scoped to a run ID. Pause waits at the next model request boundary. Resume releases the same in-memory run. Cancel aborts the active fetch or releases the paused wait and preserves the last validated draft. Cancelled logs replay as timelines.
+
 ### Time and turns
 
 The server compares monotonic times. It estimates each phone’s clock offset from the lowest round-trip sample among recent probes. The phone timestamps a pointer-down event before waiting for a reply. The host waits up to 1.2 seconds for readiness confirmations. If some are missing, it offers Retry or Proceed Anyway. Once committed, the common opening is at least 300 ms in the future. Every pre-open tap resets that player's 250 ms penalty. Holding or tapping during a post-open penalty does not queue input.

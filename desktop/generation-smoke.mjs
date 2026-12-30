@@ -18,7 +18,7 @@ try {
     safeStorage.decryptString = () => 'mock';
     let n = 0,
       audits = 0;
-    global.fetch = async (url, { body }) => {
+    global.fetch = async (url, { body, signal }) => {
       const { contents, generationConfig } = JSON.parse(body);
       const prompt = contents[0].parts[0].text;
       const reviewer = /^(Solve each|Independent trivia|Choose the best)/.test(
@@ -97,7 +97,10 @@ try {
                 send(raw.slice(split));
                 controller.close();
               };
-              if (n === 1) global.continueBoard = finish;
+              signal.addEventListener('abort', () =>
+                controller.error(signal.reason),
+              );
+              if (n <= 3) global.continueBoard = finish;
               else finish();
             },
           }),
@@ -119,8 +122,25 @@ try {
   await h.getByText('Response 1-0-0', { exact: true }).waitFor();
   assert.equal(await h.locator('.creation em').count(), 1);
   assert.equal(await h.locator('textarea').count(), 0);
+  await click('Cancel');
+  await h.getByText(/Generation cancelled/).waitFor();
+  assert.equal(await h.locator('textarea').first().inputValue(), 'Practice');
+  await click('Generate & review');
+  await h.getByText('Response 2-0-0', { exact: true }).waitFor();
+  await click('Pause');
+  await h.getByText(/Pausing after this request/).waitFor();
   await app.evaluate(() => global.continueBoard());
-  await h.getByText(/Game saved · 1,200 tokens/).waitFor();
+  await h.getByText(/Paused · Solving board 1/).waitFor();
+  assert.equal(await h.locator('.creation em').count(), 30);
+  await click('Cancel');
+  await h.getByText(/Generation cancelled/).waitFor();
+  await click('Resume generation');
+  await h.getByText('Response 3-0-0', { exact: true }).waitFor();
+  await click('Pause');
+  await app.evaluate(() => global.continueBoard());
+  await h.getByText(/Paused · Solving board 2/).waitFor();
+  await click('Resume');
+  await h.getByText(/Game saved · 1,100 tokens/).waitFor();
   assert.equal(await h.locator('.creation .checked').count(), 29);
   assert.equal(await h.locator('.creation .warning').count(), 1);
   await h.getByText('Revision 12', { exact: true }).waitFor();
@@ -132,7 +152,7 @@ try {
   await click('Saved Games');
   await h.getByText('Practice', { exact: true }).first().waitFor();
   console.log(
-    'Streaming, low thinking, batch rewrite, warning, tabs and saved game passed',
+    'Cancel, checkpoint recovery, pause, resume, streaming, low thinking, batch rewrite, warning, tabs and saved game passed',
   );
 } finally {
   await app.close();

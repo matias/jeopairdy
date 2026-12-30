@@ -68,7 +68,7 @@ if (first.event === 'legacy.draft') {
     );
   if (
     !['sample', 'generate', 'skip'].includes(action) ||
-    events.some((e) => e.event === 'failure') ||
+    events.some((e) => e.event === 'failure' || e.event === 'cancelled') ||
     !events.some((e) => e.event === 'end')
   ) {
     console.log('Timeline only. No completed generation to reproduce.');

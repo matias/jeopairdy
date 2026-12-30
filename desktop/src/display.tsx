@@ -22,6 +22,8 @@ type Data = {
   preview?: Draft['pending'];
   tokens: number;
   generating: boolean;
+  generationId?: string;
+  generationState?: 'running' | 'pausing' | 'paused' | 'cancelling';
   settings: { seconds: number; model: string; review: string; search: boolean };
   hasKey: boolean;
   logging: boolean;
@@ -108,8 +110,39 @@ function App() {
       {!tv && data.busy && (
         <aside className="progress row">
           <span role="status">
-            {data.busy}… · {data.tokens.toLocaleString()} tokens
+            {data.generationState === 'paused'
+              ? 'Paused · '
+              : data.generationState === 'pausing'
+                ? 'Pausing after this request · '
+                : data.generationState === 'cancelling'
+                  ? 'Cancelling · '
+                  : ''}
+            {data.busy} · {data.tokens.toLocaleString()} tokens
           </span>
+          {data.generating && data.generationState !== 'cancelling' && (
+            <div>
+              {data.generationState === 'running' ? (
+                <button
+                  title="Pause after the current request"
+                  onClick={() => run('pauseGeneration', data.generationId)}
+                >
+                  Pause
+                </button>
+              ) : (
+                <button
+                  onClick={() => run('resumeGeneration', data.generationId)}
+                >
+                  Resume
+                </button>
+              )}
+              <button
+                title="Stop now and keep the last saved draft"
+                onClick={() => run('cancelGeneration', data.generationId)}
+              >
+                Cancel
+              </button>
+            </div>
+          )}
           <button onClick={() => run('logs')}>Open Logs</button>
         </aside>
       )}
@@ -321,6 +354,7 @@ function Settings({ d }: { d: Data }) {
 }
 function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   const [x, set] = useState(d.draft);
+  const [cancelled, setCancelled] = useState(false);
   const [result, finish] = useState<{ completed: Draft; tokens: number }>();
   const draft = result?.completed ?? (d.busy ? d.draft : x);
   const locked =
@@ -329,15 +363,23 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
     if (!d.busy) set(d.draft);
   }, [d.busy]);
   function save(v: Draft) {
+    setCancelled(false);
     set(v);
     run('draft', v);
   }
   async function generate(action: string) {
+    setCancelled(false);
     const result = await run(action, draft);
+    if (result?.cancelled) setCancelled(true);
     if (result?.completed) finish(result);
   }
   return (
     <section>
+      {cancelled && (
+        <p role="status">
+          Generation cancelled. Your last saved draft is available.
+        </p>
+      )}
       {result && (
         <div className="row">
           <strong>Game saved · {result.tokens.toLocaleString()} tokens</strong>

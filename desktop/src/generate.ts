@@ -24,6 +24,7 @@ export function gemini(
   model: string,
   reviewModel: string,
   record: RecordEvent = silent,
+  signal?: AbortSignal,
 ): Ask {
   let calls = 0;
   return async (prompt, review, search, preview) => {
@@ -65,7 +66,10 @@ export function gemini(
             'Content-Type': 'application/json',
             'x-goog-api-key': key,
           },
-          signal: AbortSignal.timeout(180000),
+          signal: AbortSignal.any([
+            AbortSignal.timeout(180000),
+            ...(signal ? [signal] : []),
+          ]),
           body: JSON.stringify(body),
         },
       );
@@ -110,7 +114,7 @@ export function gemini(
         data.unverified = true;
       return data;
     } catch (e) {
-      record('model.error', {
+      record(signal?.aborted ? 'model.cancelled' : 'model.error', {
         call,
         durationMs: performance.now() - started,
         message: String(e),

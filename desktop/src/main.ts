@@ -64,6 +64,13 @@ async function start() {
     db.put('settings', settings);
     db.put('lowThinkingDefaults', true);
   }
+  let control:
+    | {
+        id: string;
+        state: 'running' | 'pausing' | 'paused' | 'cancelling';
+        change: (action: string) => void;
+      }
+    | undefined;
   let preview: Draft['pending'],
     tokens = 0,
     generating = false;
@@ -169,6 +176,8 @@ async function start() {
       preview,
       tokens,
       generating,
+      generationId: control?.id,
+      generationState: control?.state,
       logging: logs.enabled,
       logError: logs.error,
       hasKey: !!db.get('key', ''),
@@ -228,6 +237,14 @@ async function start() {
   }
   ipcMain.handle('command', async (event, action, data) => {
     if (event.sender !== host.webContents) throw Error('Host only');
+    if (
+      ['pauseGeneration', 'resumeGeneration', 'cancelGeneration'].includes(
+        action,
+      )
+    ) {
+      if (control && control.id === data) control.change(action);
+      return;
+    }
     if (action === 'logs') {
       await mkdir(logs.directory, { recursive: true, mode: 0o700 });
       await logs.flush();
@@ -377,7 +394,27 @@ async function start() {
         input: action === 'test' ? undefined : data,
       });
       let stage = '';
-      const ask = gemini(
+      const abort = new AbortController();
+      let release: (() => void) | undefined;
+      if (generating)
+        control = {
+          id,
+          state: 'running',
+          change(action) {
+            if (this.state === 'cancelling') return;
+            if (action === 'cancelGeneration') {
+              this.state = 'cancelling';
+              abort.abort();
+            } else if (action === 'pauseGeneration' && this.state === 'running')
+              this.state = 'pausing';
+            else if (action === 'resumeGeneration') this.state = 'running';
+            else return;
+            record(action, { step: busy });
+            if (this.state !== 'pausing') release?.();
+            push();
+          },
+        };
+      const request = gemini(
         apiKey,
         settings.model,
         settings.review,
@@ -396,7 +433,23 @@ async function start() {
             push();
           }
         },
+        abort.signal,
       );
+      const ask: typeof request = async (...args) => {
+        if (control?.state === 'pausing') {
+          control.state = 'paused';
+          record('paused', { step: busy });
+          await new Promise<void>((resolve) => {
+            release = resolve;
+            push();
+          });
+          release = undefined;
+        }
+        abort.signal.throwIfAborted();
+        const response = await request(...args);
+        abort.signal.throwIfAborted();
+        return response;
+      };
       const checkpoint = (step: string) => {
         if (step)
           record('stage', { step, draft: continuing ? draft : undefined });
@@ -463,10 +516,15 @@ async function start() {
           }
         }
       } catch (e) {
+        if (abort.signal.aborted) {
+          record('cancelled', { step: busy, draft });
+          return { cancelled: true };
+        }
         record('failure', { step: busy, message: String(e) });
         throw e;
       } finally {
         record('end', { step: busy });
+        control = undefined;
         generating = false;
         checkpoint('');
       }

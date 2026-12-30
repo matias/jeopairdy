@@ -33,6 +33,8 @@ After **Import JSON**, the game appears first in **Saved Games**. **Reuse topics
 
 In Create, enter topics and audience, preview categories, provide feedback and revise the sample as desired. **Generate & review** shows both boards and Final in tabs. The host sees solutions as clues arrive. Keep that window private. A checkmark means the review passed, a warning means the issue remains, and skipped reviews are labeled. The status bar counts reported tokens for completed calls in this attempt. Open the review summary for details. Use **Saved Games** to edit or play.
 
+**Pause** lets the active call finish and waits before the next request. If that was the last call, the game saves normally. **Resume** continues the same run. **Cancel** stops immediately and keeps your inputs and completed stages. Gemini may still bill for requests already sent. Use **Resume generation** to restart from a saved stage, or **Clear draft** to start over.
+
 Hydrogen writes and Helium reviews, both on low thinking. The first launch replaces saved Neon IDs with Helium. A normal game uses 10–16 requests, excluding previews, manual changes and retries. Review allows one batch of fixes per round and one recheck of those changes.
 
 Resume an interrupted draft or skip a failed review with a warning. The library editor can change titles, categories, clues and responses or request individual replacements. Exported JSON includes the solutions. Import expects a GameConfig with two six-category boards, five complete pairs per category in ascending value order, and a complete Final.
