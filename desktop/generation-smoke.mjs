@@ -1,0 +1,139 @@
+import { _electron } from 'playwright-core';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+const app = await _electron.launch({
+  executablePath: resolve(
+    process.env.JEOPAIRDY_RELEASE_DIR || 'release',
+    'Jeopairdy.app/Contents/MacOS/Jeopairdy',
+  ),
+  args: ['--isolated-test'],
+});
+try {
+  const h = await app.firstWindow();
+  h.setDefaultTimeout(7000);
+  await h.getByText('Host Game').waitFor();
+  await app.evaluate(({ safeStorage }) => {
+    safeStorage.isEncryptionAvailable = () => true;
+    safeStorage.encryptString = () => Buffer.from('mock');
+    safeStorage.decryptString = () => 'mock';
+    let n = 0,
+      audits = 0;
+    global.fetch = async (url, { body }) => {
+      const { contents, generationConfig } = JSON.parse(body);
+      const prompt = contents[0].parts[0].text;
+      const reviewer = /^(Solve each|Independent trivia|Choose the best)/.test(
+        prompt,
+      );
+      if (
+        !url.includes(reviewer ? 'gemini-helium:' : 'gemini-4-hydrogen:') ||
+        generationConfig.thinkingConfig.thinkingLevel !== 'LOW'
+      )
+        throw Error('Wrong model settings');
+      const payload = (text) => ({
+        usageMetadata: { totalTokenCount: 100 },
+        candidates: [{ content: { parts: [{ text }] } }],
+      });
+      let result;
+      if (prompt.startsWith('Solve each'))
+        result = {
+          solutions: JSON.parse(
+            prompt
+              .split(' for [')
+              .pop()
+              .split('\nRespond')[0]
+              .replace(/^/, '['),
+          ),
+        };
+      else if (prompt.startsWith('Independent trivia')) {
+        audits++;
+        result = {
+          issues: (audits === 1 ? [0, 12] : audits === 2 ? [12] : []).map(
+            (index) => ({ index, reason: 'Ambiguous' }),
+          ),
+        };
+      } else if (prompt.includes('Write a replacement'))
+        result = {
+          replacements: [0, 12].map((index) => ({
+            index,
+            clue: 'Revision ' + index,
+            answer: 'Changed ' + index,
+          })),
+        };
+      else if (prompt.includes('Create five distinct Final'))
+        result = {
+          candidates: Array(5).fill({
+            category: 'Geography',
+            clue: 'The imaginary line',
+            answer: 'Ecuador',
+          }),
+        };
+      else if (prompt.startsWith('Choose the best')) result = { index: 1 };
+      else {
+        if (!url.endsWith(':streamGenerateContent?alt=sse'))
+          throw Error('Expected streaming');
+        n++;
+        const raw = JSON.stringify({
+          categories: Array.from({ length: 6 }, (_, i) => ({
+            name: 'Category ' + n + '-' + i,
+            clues: Array.from({ length: 5 }, (_, j) => ({
+              clue:
+                'A clue with "quotes" and {braces} ' + n + '-' + i + '-' + j,
+              answer: 'Response ' + n + '-' + i + '-' + j,
+            })),
+          })),
+        });
+        const split = raw.indexOf('},{') + 2;
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              const send = (chunk) =>
+                controller.enqueue(
+                  new TextEncoder().encode(
+                    'data: ' + JSON.stringify(payload(chunk)) + '\r\n\r\n',
+                  ),
+                );
+              send(raw.slice(0, split));
+              const finish = () => {
+                send(raw.slice(split));
+                controller.close();
+              };
+              if (n === 1) global.continueBoard = finish;
+              else finish();
+            },
+          }),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        );
+      }
+      return Response.json(payload(JSON.stringify(result)));
+    };
+  });
+  const click = (name) =>
+    h.getByRole('button', { name: new RegExp('^' + name + '$', 'i') }).click();
+  await click('Settings');
+  await h.locator('[name=key]').fill('mock');
+  await click('Save settings');
+  await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
+  await click('Create');
+  await h.locator('textarea').first().fill('Practice');
+  await click('Generate & review');
+  await h.getByText('Response 1-0-0', { exact: true }).waitFor();
+  assert.equal(await h.locator('.creation em').count(), 1);
+  assert.equal(await h.locator('textarea').count(), 0);
+  await app.evaluate(() => global.continueBoard());
+  await h.getByText(/Game saved · 1,200 tokens/).waitFor();
+  assert.equal(await h.locator('.creation .checked').count(), 29);
+  assert.equal(await h.locator('.creation .warning').count(), 1);
+  await h.getByText('Revision 12', { exact: true }).waitFor();
+  await click('Double Jeopairdy');
+  assert.equal(await h.locator('.creation .checked').count(), 30);
+  await click('Final Jeopairdy');
+  await h.getByText('Ecuador', { exact: true }).waitFor();
+  await click('First Round');
+  await click('Saved Games');
+  await h.getByText('Practice', { exact: true }).first().waitFor();
+  console.log(
+    'Streaming, low thinking, batch rewrite, warning, tabs and saved game passed',
+  );
+} finally {
+  await app.close();
+}

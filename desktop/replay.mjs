@@ -101,14 +101,26 @@ if (first.event === 'legacy.draft') {
       if (search && !r.grounding?.length) data.unverified = true;
       return data;
     }
+    const legacy = !first.data.pipeline && action !== 'sample';
     if (action === 'sample')
       assert.deepEqual(
         await writeGrid(input, ask, true),
         events.find((e) => e.event === 'sample').data.sample,
       );
     else {
-      await generate(input, ask, () => {}, settings.search, action === 'skip');
-      const result = compile(input);
+      const draft = legacy
+        ? events.find((e) => e.event === 'stage' && e.data.step === 'Ready')
+            .data.draft
+        : input;
+      if (!legacy)
+        await generate(
+          input,
+          ask,
+          () => {},
+          settings.search,
+          action === 'skip',
+        );
+      const result = compile(draft);
       const { game, notes } = events.find((e) => e.event === 'compiled').data;
       for (const k of [
         'jeopardy',
@@ -117,9 +129,15 @@ if (first.event === 'legacy.draft') {
         'metadata',
       ])
         assert.deepEqual(result[k], game[k], 'Replay mismatch in ' + k);
-      assert.deepEqual(input.notes, notes, 'Review notes differ');
+      assert.deepEqual(draft.notes, notes, 'Review notes differ');
     }
-    assert.equal(i, requests.length);
-    console.log('Verified offline replay of', i, 'model calls.');
+    if (legacy)
+      console.log(
+        'Verified legacy Ready checkpoint and review notes. Model calls were not replayed.',
+      );
+    else {
+      assert.equal(i, requests.length);
+      console.log('Verified offline replay of', i, 'model calls.');
+    }
   }
 }

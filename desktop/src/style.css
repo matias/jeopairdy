@@ -491,3 +491,69 @@ dialog img {
 .saved-game .primary {
   margin-left: auto;
 }
+.progress {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: space-between;
+  padding: 6px 14px;
+  cursor: default;
+}
+.round-tabs {
+  margin: 12px 0;
+}
+.round-tabs small {
+  margin-left: auto;
+}
+.creation {
+  margin-bottom: 14px;
+}
+.creation b {
+  min-height: 54px;
+  font-size: clamp(18px, 1.75vw, 26px);
+  padding: 6px;
+}
+.creation article {
+  text-align: center;
+  background: #060ce9;
+  border: 1px solid white;
+  padding: 7px;
+  min-height: 104px;
+  overflow-wrap: anywhere;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.22;
+}
+.creation article div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.creation .amount {
+  font: 400 22px/1 Swiss;
+}
+.creation strong {
+  color: #ffdf92;
+  font-size: 12px;
+}
+.creation strong.checked {
+  color: #83ffb7;
+  font-size: 18px;
+}
+.creation article p {
+  margin: 6px 0;
+  font-family: Korinna;
+}
+.creation em {
+  color: #ffe09c;
+  font-style: normal;
+  font-weight: bold;
+}
+.final-preview {
+  grid-template-columns: 1fr;
+}
+.final-preview article {
+  font-size: 1.5rem;
+  padding: 3vw;
+}

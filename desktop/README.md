@@ -31,7 +31,11 @@ In Settings save a personal Gemini API key and test both model IDs. Generation a
 
 After **Import JSON**, the game appears first in **Saved Games**. **Reuse topics** copies its topics and difficulty into a fresh, editable draft. It does not send anything to Gemini until you request a preview or generation.
 
-In Create, enter topics and audience, preview categories, provide feedback and revise the sample as desired. Generate both boards and Final. Review notes are collapsed to avoid spoilers. Resume an interrupted draft or skip a failed review with a warning. The library editor can change titles, categories, clues and responses or request individual replacements. Exported JSON includes the solutions. Import expects a GameConfig with two six-category boards, five complete pairs per category in ascending value order, and a complete Final.
+In Create, enter topics and audience, preview categories, provide feedback and revise the sample as desired. **Generate & review** shows both boards and Final in tabs. The host sees solutions as clues arrive. Keep that window private. A checkmark means the review passed, a warning means the issue remains, and skipped reviews are labeled. The status bar counts reported tokens for completed calls in this attempt. Open the review summary for details. Use **Saved Games** to edit or play.
+
+Hydrogen writes and Helium reviews, both on low thinking. The first launch replaces saved Neon IDs with Helium. A normal game uses 10–16 requests, excluding previews, manual changes and retries. Review allows one batch of fixes per round and one recheck of those changes.
+
+Resume an interrupted draft or skip a failed review with a warning. The library editor can change titles, categories, clues and responses or request individual replacements. Exported JSON includes the solutions. Import expects a GameConfig with two six-category boards, five complete pairs per category in ascending value order, and a complete Final.
 
 ## Verification
 
@@ -58,5 +62,7 @@ From the repository root run the following with a specific file path from Finder
 pnpm --dir desktop replay "$HOME/Library/Application Support/Jeopairdy/Logs/generation-<id>.jsonl"
 pnpm --dir desktop replay "$HOME/Library/Application Support/Jeopairdy/Logs/game-<id>.jsonl"
 ```
+
+Run `node generation-smoke.mjs` after packaging to exercise the live tabs and batch review with mock Gemini replies in an isolated profile.
 
 Completed generation and preview logs can exercise the current generation code with recorded model text, offline and without a key. This checks the request sequence and compares output with the original. Changes to prompts or redacted input can make comparison fail. Other runs produce a timeline. Game playback is a textual timeline of recorded decisions, not an interactive simulation. Logging is asynchronous, so a crash can lose the last pending writes.

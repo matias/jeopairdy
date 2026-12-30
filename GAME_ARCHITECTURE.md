@@ -19,6 +19,8 @@ The desktop display reuses the hosted JeopardyTitle component. The build embeds 
 
 The TV plays the existing local lobby, board fill, timeout and Final cues through `lib/audio.ts`. When no TV window is open the host handles playback. The desktop build references the local `public/jeopardy` audio directory by file URL. Rebuild after moving the repository.
 
+During creation, `stream.ts` parses Gemini SSE for host-only previews in `CreationBoard.tsx`. The host receives partial categories and complete pairs until the entire response validates. Only validated boards enter the draft. The three tabs show review outcomes per clue. The status bar counts reported tokens for completed calls in this attempt.
+
 ### Time and turns
 
 The server compares monotonic times. It estimates each phone’s clock offset from the lowest round-trip sample among recent probes. The phone timestamps a pointer-down event before waiting for a reply. The host waits up to 1.2 seconds for readiness confirmations. If some are missing, it offers Retry or Proceed Anyway. Once committed, the common opening is at least 300 ms in the future. Every pre-open tap resets that player's 250 ms penalty. Holding or tapping during a post-open penalty does not queue input.
@@ -31,7 +33,7 @@ SQLite stores the reusable library, draft, review reports, settings and one live
 
 Saved Games displays the imported metadata prompt and difficulty. Reuse topics starts a fresh draft with those two fields only, after confirmation if another draft exists. The original game remains unchanged.
 
-Generation runs only on the Mac. Electron safeStorage encrypts the Gemini key using macOS Keychain protection. The library does not require network access. Each completed stage is saved before moving on. Review uses fresh Gemini requests for blind solving and auditing alongside text overlap checks. Defective items receive up to two repair passes. Warnings can be accepted, but incomplete games fail validation. Model IDs and optional grounding are configurable. The LAN server serves only the phone bundle and player protocol.
+Generation runs only on the Mac. Electron safeStorage encrypts the Gemini key using macOS Keychain protection. The library does not require network access. Each completed stage is saved before moving on. Review uses fresh Gemini requests for blind solving and auditing alongside text overlap checks. Hydrogen writes and Helium reviews with low thinking by default. One batch rewrites flagged items per round, followed by one audit of just those revisions. A saved checking state resumes the last audit without rewriting. A full run takes 10–16 calls excluding previews, retries and manual edits. Warnings can be accepted, but incomplete games fail validation. Model IDs and optional grounding are configurable. The LAN server serves only the phone bundle and player protocol.
 
 ### Local diagnostics
 

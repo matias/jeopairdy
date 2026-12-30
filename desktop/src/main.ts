@@ -54,9 +54,19 @@ async function start() {
   let settings = db.get('settings', {
     seconds: 20,
     model: 'gemini-4-hydrogen',
-    review: 'gemini-4-neon',
+    review: 'gemini-helium',
     search: false,
   });
+  if (!db.get('lowThinkingDefaults', false)) {
+    for (const field of ['model', 'review'] as const)
+      if (settings[field] === 'gemini-4-neon')
+        settings[field] = 'gemini-helium';
+    db.put('settings', settings);
+    db.put('lowThinkingDefaults', true);
+  }
+  let preview: Draft['pending'],
+    tokens = 0,
+    generating = false;
   let draft = db.get<Draft>('draft', empty()),
     busy = '',
     qr = '',
@@ -156,6 +166,9 @@ async function start() {
       library: s ? [] : library,
       draft: s ? empty() : draft,
       busy,
+      preview,
+      tokens,
+      generating,
       logging: logs.enabled,
       logError: logs.error,
       hasKey: !!db.get('key', ''),
@@ -354,7 +367,10 @@ async function start() {
         action === 'generate' || action === 'skip' || action === 'sample';
       const previous = continuing ? db.get('previousRun', '') : undefined;
       if (continuing) db.put('previousRun', id);
+      tokens = 0;
+      generating = action === 'generate' || action === 'skip';
       record('start', {
+        pipeline: 2,
         action,
         previous,
         settings,
@@ -367,6 +383,14 @@ async function start() {
         settings.review,
         (event, detail) => {
           record(event, detail);
+          if (event === 'model.response') {
+            tokens +=
+              Number(
+                (detail?.usage as { totalTokenCount?: number })
+                  ?.totalTokenCount,
+              ) || 0;
+            push();
+          }
           if (event === 'model.request') {
             busy = stage + ' · ' + detail?.model + ' · request ' + detail?.call;
             push();
@@ -376,6 +400,7 @@ async function start() {
       const checkpoint = (step: string) => {
         if (step)
           record('stage', { step, draft: continuing ? draft : undefined });
+        preview = undefined;
         stage = step;
         busy = step;
         db.put('draft', draft);
@@ -418,15 +443,21 @@ async function start() {
               checkpoint,
               settings.search,
               action === 'skip',
+              (grid) => {
+                preview = grid;
+                push();
+              },
             );
             const game = compile(draft);
             record('compiled', { game, notes: draft.notes });
             saveGame(game);
             db.put('report:' + game.id, draft.notes);
             db.put('previousRun', '');
+            const completed = draft;
             draft = empty();
             return {
-              title: game.metadata!.topics,
+              completed,
+              tokens,
               notes: db.get('report:' + game.id, []),
             };
           }
@@ -436,6 +467,7 @@ async function start() {
         throw e;
       } finally {
         record('end', { step: busy });
+        generating = false;
         checkpoint('');
       }
     } else if (action === 'report') return db.get('report:' + data, []);

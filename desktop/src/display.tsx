@@ -1,3 +1,4 @@
+import { CreationBoard } from './CreationBoard';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { State } from './game';
@@ -18,6 +19,9 @@ type Data = {
   library: GameConfig[];
   draft: Draft;
   busy: string;
+  preview?: Draft['pending'];
+  tokens: number;
+  generating: boolean;
   settings: { seconds: number; model: string; review: string; search: boolean };
   hasKey: boolean;
   logging: boolean;
@@ -102,9 +106,13 @@ function App() {
         </aside>
       )}
       {!tv && data.busy && (
-        <button onClick={() => run('logs')}>Open Logs</button>
+        <aside className="progress row">
+          <span role="status">
+            {data.busy}… · {data.tokens.toLocaleString()} tokens
+          </span>
+          <button onClick={() => run('logs')}>Open Logs</button>
+        </aside>
       )}
-      {data.busy && <aside>{data.busy}…</aside>}
       {data.s ? (
         <Game d={data} s={data.s} />
       ) : tv ? (
@@ -270,6 +278,7 @@ function Settings({ d }: { d: Data }) {
         <label>
           Review model
           <input name="review" required defaultValue={d.settings.review} />
+          <small>Hydrogen and Helium use low thinking.</small>
         </label>
         <label>
           <input
@@ -312,7 +321,8 @@ function Settings({ d }: { d: Data }) {
 }
 function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   const [x, set] = useState(d.draft);
-  const draft = d.busy ? d.draft : x;
+  const [result, finish] = useState<{ completed: Draft; tokens: number }>();
+  const draft = result?.completed ?? (d.busy ? d.draft : x);
   const locked =
     !!d.draft.rounds.length || !!d.draft.pending || !!d.draft.candidates;
   useEffect(() => {
@@ -324,71 +334,87 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   }
   async function generate(action: string) {
     const result = await run(action, draft);
-    if (result) done(result.notes);
+    if (result?.completed) finish(result);
   }
   return (
     <section>
-      <h1>Create Game</h1>
-      {!d.hasKey && (
-        <p>
-          Enter your Gemini key in Settings to generate. Prompts and supplied
-          text are sent to Google.
-        </p>
+      {result && (
+        <div className="row">
+          <strong>Game saved · {result.tokens.toLocaleString()} tokens</strong>
+          <button className="primary" onClick={() => done(draft.notes)}>
+            Saved Games
+          </button>
+          <button onClick={() => finish(undefined)}>Create another game</button>
+        </div>
       )}
-      <fieldset disabled={!!d.busy || locked}>
-        {(['topics', 'difficulty', 'source', 'feedback'] as const).map(
-          (k, i) => (
-            <label key={k}>
-              {
-                [
-                  'Topics / Prompt',
-                  'Audience and difficulty',
-                  'Source material (optional)',
-                  'Feedback for the next version',
-                ][i]
-              }
-              <textarea
-                rows={k === 'topics' ? 5 : 2}
-                value={draft[k]}
-                onChange={(e) => save({ ...draft, [k]: e.target.value })}
-              />
-            </label>
-          ),
-        )}
-        <button
-          disabled={!draft.topics.trim() || !d.hasKey}
-          onClick={() => generate('sample')}
-        >
-          {draft.sample ? 'Revise sample' : 'Preview categories'}
-        </button>
-      </fieldset>
-      {draft.sample?.map((c) => (
-        <p key={c.name}>
-          <b>{c.name}</b> · {c.clues[0].clue} <em>{c.clues[0].answer}</em>
-        </p>
-      ))}
-      <p>
-        {draft.rounds.length} of 2 boards saved · {draft.notes.length} review
-        notes
-      </p>
-      <button
-        className="primary"
-        disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
-        onClick={() => generate('generate')}
-      >
-        {locked ? 'Resume generation' : 'Generate & review'}
-      </button>
-      {!d.busy && (draft.pending || draft.candidates) && (
-        <button onClick={() => generate('skip')}>
-          Skip failed review with warning
-        </button>
+      {!result && !d.generating && !locked && (
+        <>
+          <h1>Create Game</h1>
+          {!d.hasKey && (
+            <p>
+              Enter your Gemini key in Settings to generate. Prompts and
+              supplied text are sent to Google.
+            </p>
+          )}
+          <fieldset disabled={!!d.busy || locked}>
+            {(['topics', 'difficulty', 'source', 'feedback'] as const).map(
+              (k, i) => (
+                <label key={k}>
+                  {
+                    [
+                      'Topics / Prompt',
+                      'Audience and difficulty',
+                      'Source material (optional)',
+                      'Feedback for the next version',
+                    ][i]
+                  }
+                  <textarea
+                    rows={k === 'topics' ? 5 : 2}
+                    value={draft[k]}
+                    onChange={(e) => save({ ...draft, [k]: e.target.value })}
+                  />
+                </label>
+              ),
+            )}
+            <button
+              disabled={!draft.topics.trim() || !d.hasKey}
+              onClick={() => generate('sample')}
+            >
+              {draft.sample ? 'Revise sample' : 'Preview categories'}
+            </button>
+          </fieldset>
+          {draft.sample?.map((c) => (
+            <p key={c.name}>
+              <b>{c.name}</b> · {c.clues[0].clue} <em>{c.clues[0].answer}</em>
+            </p>
+          ))}
+        </>
       )}
-      <button
-        disabled={!!d.busy}
-        onClick={() => confirm('Clear this draft?') && save(empty())}
-      >
-        Clear draft
-      </button>
+      {!result && !d.generating && (
+        <>
+          <button
+            className="primary"
+            disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
+            onClick={() => generate('generate')}
+          >
+            {locked ? 'Resume generation' : 'Generate & review'}
+          </button>
+          {!d.busy && (draft.pending || draft.candidates) && (
+            <button onClick={() => generate('skip')}>
+              Skip failed review with warning
+            </button>
+          )}
+          <button
+            disabled={!!d.busy}
+            onClick={() => confirm('Clear this draft?') && save(empty())}
+          >
+            Clear draft
+          </button>
+        </>
+      )}
+      {(result || d.generating || locked) && (
+        <CreationBoard draft={draft} preview={d.preview} complete={!!result} />
+      )}
     </section>
   );
 }

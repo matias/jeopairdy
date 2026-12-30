@@ -82,7 +82,12 @@ test('replay full generation from Gemini traces without network and capture inva
       ],
     });
   };
-  log('start', { action: 'generate', input: d, settings: { search: false } });
+  log('start', {
+    pipeline: 2,
+    action: 'generate',
+    input: d,
+    settings: { search: false },
+  });
   await generate(d, gemini(key, 'test', 'test', log), () => {}, false);
   log('compiled', { game: compile(d), notes: d.notes });
   log('end');

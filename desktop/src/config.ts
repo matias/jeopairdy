@@ -11,6 +11,8 @@ export type Draft = {
   rounds: Grid[];
   final?: Final;
   notes: string[];
+  reviews?: ('checked' | 'fixing' | 'checking' | 'warning' | 'skipped')[][];
+  finalPreview?: Final;
   pending?: Grid;
   candidates?: Final[];
 };

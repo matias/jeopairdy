@@ -229,3 +229,58 @@ test('the host can bypass a failed audit but cannot save a malformed board', asy
   d.rounds[1][3].clues.pop();
   assert.throws(() => compile(d));
 });
+test('thirty issues get one batch and resume directly at the recheck', async () => {
+  const d = empty();
+  d.topics = 'test';
+  d.pending = example().jeopardy.categories;
+  const indices = Array.from({ length: 30 }, (_, index) => ({ index }));
+  let calls = 0;
+  await assert.rejects(
+    generate(
+      d,
+      async (prompt) => {
+        calls++;
+        if (calls === 1) return { solutions: indices };
+        if (calls === 2)
+          return {
+            issues: indices.map((x) => ({ ...x, reason: 'ambiguous' })),
+          };
+        if (calls === 3) {
+          assert.match(prompt, /flagged index/);
+          return {
+            replacements: indices.map(({ index }) => ({
+              index,
+              clue: 'Revised ' + index,
+              answer: 'Response ' + index,
+            })),
+          };
+        }
+        throw Error('interrupted');
+      },
+      () => {},
+      false,
+    ),
+    /interrupted/,
+  );
+  assert.equal(calls, 4);
+  assert.equal(d.pending[5].clues[4].clue, 'Revised 29');
+  await assert.rejects(
+    generate(
+      d,
+      async (prompt) => {
+        calls++;
+        if (calls === 5) {
+          assert.match(prompt, /^Independent trivia/);
+          return { issues: [{ index: 29, reason: 'still ambiguous' }] };
+        }
+        assert.match(prompt, /Double Jeopairdy/);
+        throw Error('next board');
+      },
+      () => {},
+      false,
+    ),
+    /next board/,
+  );
+  assert.equal(d.reviews?.[0].filter((m) => m === 'checked').length, 29);
+  assert.equal(d.reviews?.[0][29], 'warning');
+});
