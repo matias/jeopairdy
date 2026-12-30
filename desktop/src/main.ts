@@ -80,8 +80,9 @@ async function start() {
   }
   function create(tvMode: boolean) {
     const win = new BrowserWindow({
-      width: 1240,
-      height: 850,
+      title: tvMode ? 'Jeopairdy — TV Display' : 'Jeopairdy — Private Host',
+      width: tvMode ? 1000 : 1240,
+      height: tvMode ? 650 : 850,
       minWidth: 780,
       backgroundColor: '#101630',
       webPreferences: {
@@ -91,6 +92,7 @@ async function start() {
         nodeIntegration: false,
       },
     });
+    win.on('page-title-updated', (event) => event.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
     win.webContents.on('did-finish-load', () => push());
@@ -102,16 +104,18 @@ async function start() {
   const host = create(false);
   function showTV() {
     const ext = external();
-    if (!ext)
-      throw Error(
-        'Connect a TV or projector and choose Extended Display in macOS. Mirroring exposes private answers.',
-      );
     if (!tv) {
       tv = create(true);
       tv.on('closed', () => {
         tv = undefined;
         push();
       });
+    }
+    if (tv.isMinimized()) tv.restore();
+    if (!ext) {
+      tv.show();
+      tv.focus();
+      return;
     }
     tv.setBounds(ext.bounds);
     tv.setSimpleFullScreen(true);

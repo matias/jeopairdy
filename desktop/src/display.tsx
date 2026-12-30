@@ -65,7 +65,11 @@ function App() {
           {data.s ? (
             <>
               <button onClick={() => run('tv')}>
-                {data.tvOpen ? 'Move display' : 'Open TV display'}
+                {data.tvOpen
+                  ? data.external
+                    ? 'Move display'
+                    : 'Show TV window'
+                  : 'Open TV display'}
               </button>
               <button onClick={() => run('home')}>
                 {data.s.phase === 'finished' ? 'Home' : 'Save & exit'}
@@ -512,8 +516,8 @@ function Game({ s, d }: { s: State; d: Data }) {
     <>
       {!tv && !d.external && (
         <aside>
-          Private controls · Use an extended display. Screen mirroring will
-          reveal answers.
+          Private controls · Share only the TV Display window. Mirroring the
+          whole screen will reveal answers.
         </aside>
       )}
       {s.phase === 'lobby' ? (

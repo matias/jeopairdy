@@ -32,12 +32,41 @@ try {
   local.hostname = '127.0.0.1';
   await desktop.evaluate(({ screen }) => {
     const d = screen.getPrimaryDisplay();
-    screen.getAllDisplays = () => [d, { ...d, id: -123, internal: false }];
+    screen.getAllDisplays = () => [d];
   });
   const opened = desktop.waitForEvent('window');
   await click(h, 'Open TV display');
   const tv = await opened;
   await tv.getByText('Scan to join').waitFor({ timeout: 6000 });
+  assert.deepEqual(
+    await desktop.evaluate(({ BrowserWindow }) => {
+      const windows = BrowserWindow.getAllWindows();
+      const audience = windows.find(
+        (w) => w.getTitle() === 'Jeopairdy — TV Display',
+      );
+      return [
+        windows.length,
+        audience?.isVisible(),
+        audience?.isSimpleFullScreen(),
+      ];
+    }),
+    [2, true, false],
+  );
+  await click(h, 'Show TV window');
+  assert.equal(desktop.windows().length, 2);
+  await desktop.evaluate(({ screen }) => {
+    const d = screen.getPrimaryDisplay();
+    screen.getAllDisplays = () => [d, { ...d, id: -123, internal: false }];
+    screen.emit('display-added');
+  });
+  await click(h, 'Move display');
+  assert.equal(
+    await desktop.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().some((w) => w.isSimpleFullScreen()),
+    ),
+    true,
+  );
+  console.log('PASS: standalone TV window, refocus, move to external display');
   async function phone(name) {
     const win = desktop.waitForEvent('window');
     await desktop.evaluate(
