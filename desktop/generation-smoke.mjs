@@ -158,6 +158,27 @@ try {
       .count(),
     0,
   );
+  await app.evaluate(() => {
+    global.fetch = async () => {
+      global.unexpectedRequest = true;
+      throw Error('Unexpected request');
+    };
+  });
+  const edit = h
+    .locator('.saved-game')
+    .filter({ hasText: 'Practice' })
+    .getByRole('button', { name: 'Edit' });
+  const summary = h.locator('summary').filter({ hasText: 'Review notes (3)' });
+  await edit.click();
+  await summary.waitFor();
+  assert.equal(await h.locator('details[open]').count(), 0);
+  await summary.click();
+  await h.locator('details p').filter({ hasText: 'Warning' }).waitFor();
+  await click('Save game');
+  await edit.click();
+  await summary.waitFor();
+  assert.equal(await h.locator('details[open]').count(), 0);
+  assert.equal(await app.evaluate(() => !!global.unexpectedRequest), false);
   console.log(
     'Cancel, checkpoint recovery, pause, resume, streaming, low thinking, batch rewrite, warning, tabs and saved game passed',
   );

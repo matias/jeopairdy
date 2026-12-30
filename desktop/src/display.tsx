@@ -460,6 +460,11 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
 function Editor({ g, done }: { g: GameConfig; done: () => void }) {
   const [game, set] = useState(() => structuredClone(g)),
     [pending, wait] = useState(false);
+  const [notes, setNotes] = useState<string[]>([]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    void run('report', g.id).then(setNotes);
+  }, [g.id]);
   const cats = [...game.jeopardy.categories, ...game.doubleJeopardy.categories];
   return (
     <>
@@ -485,6 +490,14 @@ function Editor({ g, done }: { g: GameConfig; done: () => void }) {
           Save game
         </button>
       </header>
+      {notes.length > 0 && (
+        <details>
+          <summary>Review notes ({notes.length}) · Contains spoilers</summary>
+          {notes.map((note, i) => (
+            <p key={i}>{note}</p>
+          ))}
+        </details>
+      )}
       {allPairs(game).map((p, i) => {
         const cat = cats[Math.floor(i / 5)],
           category = cat?.name ?? game.finalJeopardy.category;

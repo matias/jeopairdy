@@ -245,6 +245,7 @@ async function start() {
       if (control && control.id === data) control.change(action);
       return;
     }
+    if (action === 'report') return db.get('report:' + data, []);
     if (action === 'logs') {
       await mkdir(logs.directory, { recursive: true, mode: 0o700 });
       await logs.flush();
