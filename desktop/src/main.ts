@@ -431,10 +431,15 @@ async function start() {
         action === 'generate' || action === 'skip' || action === 'sample';
       const previous = continuing ? db.get('previousRun', '') : undefined;
       if (continuing) db.put('previousRun', id);
-      tokens = 0;
+      const rollback =
+        action === 'generate' && data.previousBoard && draft.awaitingApproval
+          ? draft
+          : undefined;
       generating = action === 'generate' || action === 'skip';
+      if (generating) data.reviewFirst = true;
+      tokens = generating ? (data.spentTokens ?? 0) : 0;
       record('start', {
-        pipeline: 2,
+        pipeline: 3,
         action,
         previous,
         settings,
@@ -503,6 +508,7 @@ async function start() {
         preview = undefined;
         stage = step;
         busy = step;
+        if (generating) draft.spentTokens = tokens;
         db.put('draft', draft);
         push();
       };
@@ -548,6 +554,10 @@ async function start() {
                 push();
               },
             );
+            if (draft.awaitingApproval) {
+              record('approval', { draft });
+              return { awaitingApproval: true };
+            }
             const game = compile(draft);
             record('compiled', { game, notes: draft.notes });
             saveGame(game);
@@ -563,6 +573,7 @@ async function start() {
           }
         }
       } catch (e) {
+        if (rollback) draft = { ...rollback, spentTokens: tokens };
         if (abort.signal.aborted) {
           record('cancelled', { step: busy, draft });
           return { cancelled: true };

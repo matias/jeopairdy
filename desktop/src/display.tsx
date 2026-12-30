@@ -290,6 +290,13 @@ function App() {
                     day: 'numeric',
                     year: 'numeric',
                   })}
+                  <br />
+                  <small>
+                    {new Date(g.createdAt).toLocaleTimeString(undefined, {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </small>
                 </time>
                 <div className="row">
                   <button onClick={() => edit(g)}>Edit</button>
@@ -320,34 +327,49 @@ function App() {
                         e.currentTarget.closest('details')!.open = false;
                       }}
                     >
-                      <button
-                        disabled={
-                          !!data.busy ||
-                          !g.metadata?.topics ||
-                          g.metadata.topics === 'Imported game'
-                        }
-                        onClick={async () => {
-                          if (!g.metadata) return;
-                          const draft = empty();
-                          if (
-                            JSON.stringify(data.draft) !==
-                              JSON.stringify(draft) &&
-                            !confirm(
-                              'Replace your current Create Game draft with these topics and difficulty?',
+                      {['Reuse topics', 'Use first round'].map((label, i) => (
+                        <button
+                          key={label}
+                          disabled={
+                            !!data.busy ||
+                            !g.metadata?.topics ||
+                            g.metadata.topics === 'Imported game'
+                          }
+                          onClick={async () => {
+                            if (!g.metadata) return;
+                            const draft = empty();
+                            if (
+                              JSON.stringify(data.draft) !==
+                                JSON.stringify(draft) &&
+                              !confirm(
+                                'Replace your current Create Game draft?',
+                              )
                             )
-                          )
-                            return;
-                          await run('draft', {
-                            ...draft,
-                            topics: g.metadata.topics,
-                            difficulty: g.metadata.difficulty,
-                          });
-                          go('create');
-                          window.scrollTo(0, 0);
-                        }}
-                      >
-                        Reuse topics
-                      </button>
+                              return;
+                            await run('draft', {
+                              ...draft,
+                              topics: g.metadata.topics,
+                              difficulty: g.metadata.difficulty,
+                              ...(i === 1 && {
+                                rounds: [
+                                  g.jeopardy.categories.map((c) => ({
+                                    name: c.name,
+                                    clues: c.clues.map(({ clue, answer }) => ({
+                                      clue,
+                                      answer,
+                                    })),
+                                  })),
+                                ],
+                                awaitingApproval: true,
+                              }),
+                            });
+                            go('create');
+                            window.scrollTo(0, 0);
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
                       <button onClick={() => run('export', g.id)}>
                         Export
                       </button>
@@ -470,6 +492,12 @@ function Settings({ d }: { d: Data }) {
     </section>
   );
 }
+const suggestions = {
+  'Too easy':
+    'Make it harder. Keep the opening clues accessible, but require deduction for the top three values.',
+  'Too hard':
+    'Make it easier. Use more familiar references and give clearer hints at each level.',
+};
 function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   const [x, set] = useState(d.draft);
   const [cancelled, setCancelled] = useState(false);
@@ -479,15 +507,16 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
     !!d.draft.rounds.length || !!d.draft.pending || !!d.draft.candidates;
   useEffect(() => {
     if (!d.busy) set(d.draft);
-  }, [d.busy]);
+  }, [d.busy, d.draft.awaitingApproval]);
   function save(v: Draft) {
     setCancelled(false);
     set(v);
     run('draft', v);
   }
-  async function generate(action: string) {
+  async function generate(action: string, input = draft) {
     setCancelled(false);
-    const result = await run(action, draft);
+    const result = await run(action, input);
+    if (result?.awaitingApproval) window.scrollTo(0, 0);
     if (result?.cancelled) setCancelled(true);
     if (result?.completed) finish(result);
   }
@@ -529,7 +558,7 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
                       'Topics / Prompt',
                       'Audience and difficulty',
                       'Source material (optional)',
-                      'Feedback for the next version',
+                      'Generation instructions (optional)',
                     ][i]
                   }
                   <textarea
@@ -561,25 +590,96 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
               <p>
                 {d.busy
                   ? 'Generating preview…'
-                  : 'Preview six categories with one sample clue each, or generate the full game.'}
+                  : 'Preview a sample clue per category or generate the first round. You can revise it before continuing.'}
               </p>
             )}
           </div>
         </>
       )}
+      {!result && !d.generating && draft.awaitingApproval && (
+        <section className="approval">
+          <div className="row">
+            <h2 className="grow">Review first round</h2>
+            {draft.spentTokens != null && (
+              <small>{draft.spentTokens.toLocaleString()} tokens</small>
+            )}
+            <button
+              disabled={!!d.busy || !d.hasKey}
+              onClick={() =>
+                generate('generate', {
+                  ...draft,
+                  previousBoard: draft.rounds[0],
+                  rounds: [],
+                  notes: [],
+                  reviews: [],
+                  awaitingApproval: false,
+                })
+              }
+            >
+              Regenerate first round
+            </button>
+            <button
+              className="primary"
+              disabled={!!d.busy || !d.hasKey}
+              onClick={() => generate('generate')}
+            >
+              Keep & continue
+            </button>
+          </div>
+          <div className="row">
+            <label className="grow">
+              Feedback
+              <textarea
+                rows={2}
+                placeholder="What should change?"
+                value={draft.feedback}
+                onChange={(e) => save({ ...draft, feedback: e.target.value })}
+              />
+            </label>
+            {Object.entries(suggestions).map(([label, instruction]) => (
+              <button
+                key={label}
+                onClick={() => {
+                  const prior = draft.feedback
+                    .split('\n')
+                    .filter(
+                      (line) => !Object.values(suggestions).includes(line),
+                    )
+                    .join('\n');
+                  save({
+                    ...draft,
+                    feedback: [prior, instruction].filter(Boolean).join('\n'),
+                  });
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small>
+            Regenerate to change this board, or keep it and apply feedback to
+            Double and Final.
+          </small>
+          {!d.hasKey && <p>Enter a Gemini key in Settings to continue.</p>}
+        </section>
+      )}
       {!result && !d.generating && (
         <div className="row draft-actions">
-          <button
-            className="primary"
-            disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
-            onClick={() => generate('generate')}
-          >
-            {locked ? 'Resume generation' : 'Generate & review'}
-          </button>
-          {!d.busy && (draft.pending || draft.candidates) && (
-            <button onClick={() => generate('skip')}>
-              Skip failed review with warning
-            </button>
+          {!draft.awaitingApproval && (
+            <>
+              <button
+                className="primary"
+                disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
+                onClick={() => generate('generate')}
+              >
+                {locked ? 'Resume generation' : 'Generate first round'}
+              </button>
+              {!d.busy && (draft.pending || draft.candidates) && (
+                <button onClick={() => generate('skip')}>
+                  Skip failed review with warning
+                </button>
+              )}
+            </>
           )}
           <button
             disabled={!!d.busy}

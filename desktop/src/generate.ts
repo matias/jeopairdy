@@ -3,7 +3,7 @@ import { silent, type RecordEvent } from './logs';
 // Keep desktop instructions independent of the hosted prompt's fixed board sizes and
 // expert-only upper values. The same audience selects the calibration for every pass.
 const editor = `You write concise spoken trivia for a group game. Style each clue as a statement, with a response phrased as a question. Aim for at most 30 words per clue. Use precise facts with one defensible answer. Use playful but useful category names. Blend supplied themes across subjects instead of making a board of obvious topic labels.
-Calibrate relative to the described players. Level 1 needs a widely recognized association, 2 one familiar detail, 3 a connection between two hints, 4 a less direct inference and 5 a rewarding deduction from multiple specific hints. General knowledge and reasoning should work even at the top. Don't substitute obscure names, arbitrary dates or rote recall for difficulty. In round two increase the challenge while keeping its entry level accessible. Use plain text without markdown.`;
+Calibrate relative to the described players. Level 1 needs a widely recognized association, 2 one familiar detail, 3 a connection between two hints, 4 a less direct inference and 5 a rewarding deduction from multiple specific hints. General knowledge and reasoning should work even at the top. Don't substitute obscure names, arbitrary dates or rote recall for difficulty. In round two increase the challenge while keeping its entry level accessible. For mixed ages, offer entry points for younger players across categories. Do not set the entire board at the youngest player's level. Keep vocabulary accessible while varying the reasoning required. At levels 4 and 5, test whether one famous hint alone gives away the answer. If it does, remove that hint and make two individually insufficient details converge on one familiar answer. Respect explicit host feedback over default difficulty assumptions. Use plain text without markdown.`;
 import {
   grid,
   pair,
@@ -190,6 +190,11 @@ export async function writeGrid(
       '\n' +
       context(d) +
       '\n' +
+      (d.previousBoard && !sample && !d.rounds.length
+        ? 'Revise this first round using the host feedback. Compare difficulty against the actual prior clues at each value. Keep the category direction unless asked to change it. Write fresh clues and avoid repeating solutions. Previous board: ' +
+          JSON.stringify(d.previousBoard) +
+          '\n'
+        : '') +
       task +
       ' Return {"categories":[{"name":"...","clues":[' +
       format +
@@ -254,9 +259,11 @@ async function inspect(
       );
   onAudit?.();
   const audit = await ask(
-    'Independent trivia editor. Check facts, unique solvability, leaks, duplicate facts or pairs across rounds even if differently worded. Judge difficulty progression for the audience by level 1-5. For Final require a satisfying inferential path between giveaway and obscurity. Flag genuine defects only in current items. Ignore minor difficulty preferences and incidental shared words. Return {"issues":[{"index":0,"reason":"specific reason"}]} using current item indices. ' +
+    'Independent trivia editor. Check facts, unique solvability, leaks, duplicate facts or pairs across rounds even if differently worded. Judge difficulty progression for the audience by level 1-5. For Final require a satisfying inferential path between giveaway and obscurity. Flag genuine defects only in current items. Apply host feedback when evaluating the intended challenge. For mixed ages, allow accessible low values and challenging upper values. Flag upper rows 4 and 5 when a single giveaway or multiple redundant hints collapse the task to immediate recognition. Ignore minor difficulty differences and incidental shared words. Return {"issues":[{"index":0,"reason":"specific reason"}]} using current item indices. ' +
       JSON.stringify({
         audience: d.difficulty,
+        feedback: d.feedback,
+        round: ['First round', 'Double', 'Final'][d.rounds.length],
         previous,
         current: items,
         blind,
@@ -387,6 +394,7 @@ export async function generate(
   skip = false,
   preview?: (grid: Grid) => void,
 ) {
+  delete d.awaitingApproval;
   while (d.rounds.length < 2) {
     const n = d.rounds.length + 1;
     if (!d.pending) {
@@ -405,6 +413,12 @@ export async function generate(
     );
     d.rounds.push(d.pending);
     delete d.pending;
+    if (n === 1 && d.reviewFirst) {
+      delete d.previousBoard;
+      d.awaitingApproval = true;
+      checkpoint('Review first round');
+      return;
+    }
     checkpoint('Board ' + n + ' saved');
   }
   if (!d.final) {
@@ -433,7 +447,7 @@ export async function generate(
       if (!d.finalPreview) {
         const pick = await ask(
           'Choose the best Final clue for ' +
-            d.difficulty +
+            JSON.stringify({ audience: d.difficulty, feedback: d.feedback }) +
             '. Favor two converging hints, a unique familiar solution, no giveaways and a satisfying deduction. Return {"index":0} with zero-based index. ' +
             JSON.stringify(candidates),
           true,

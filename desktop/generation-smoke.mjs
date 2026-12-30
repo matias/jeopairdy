@@ -21,6 +21,13 @@ try {
     global.fetch = async (url, { body, signal }) => {
       const { contents, generationConfig } = JSON.parse(body);
       const prompt = contents[0].parts[0].text;
+      if (
+        n >= 2 &&
+        audits >= 2 &&
+        !prompt.startsWith('Solve each') &&
+        !prompt.includes('Make it harder.')
+      )
+        throw Error('Feedback missing');
       const reviewer = /^(Solve each|Independent trivia|Choose the best)/.test(
         prompt,
       );
@@ -47,9 +54,12 @@ try {
       else if (prompt.startsWith('Independent trivia')) {
         audits++;
         result = {
-          issues: (audits === 1 ? [0, 12] : audits === 2 ? [12] : []).map(
-            (index) => ({ index, reason: 'Ambiguous' }),
-          ),
+          issues: ([1, 3].includes(audits)
+            ? [0, 12]
+            : [2, 4].includes(audits)
+              ? [12]
+              : []
+          ).map((index) => ({ index, reason: 'Ambiguous' })),
         };
       } else if (prompt.includes('Write a replacement'))
         result = {
@@ -72,6 +82,8 @@ try {
         if (!url.endsWith(':streamGenerateContent?alt=sse'))
           throw Error('Expected streaming');
         n++;
+        if (n === 3 && !prompt.includes('Response 2-0-1'))
+          throw Error('Missing previous board');
         const raw = JSON.stringify({
           categories: Array.from({ length: 6 }, (_, i) => ({
             name: 'Category ' + n + '-' + i,
@@ -100,7 +112,7 @@ try {
               signal.addEventListener('abort', () =>
                 controller.error(signal.reason),
               );
-              if (n <= 3) global.continueBoard = finish;
+              if (n <= 4) global.continueBoard = finish;
               else finish();
             },
           }),
@@ -118,14 +130,14 @@ try {
   await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
   await click('Create');
   await h.locator('textarea').first().fill('Practice');
-  await click('Generate & review');
+  await click('Generate first round');
   await h.getByText('Response 1-0-0', { exact: true }).waitFor();
   assert.equal(await h.locator('.creation em').count(), 1);
   assert.equal(await h.locator('textarea').count(), 0);
   await click('Cancel');
   await h.getByText(/Generation cancelled/).waitFor();
   assert.equal(await h.locator('textarea').first().inputValue(), 'Practice');
-  await click('Generate & review');
+  await click('Generate first round');
   await h.getByText('Response 2-0-0', { exact: true }).waitFor();
   await click('Pause');
   await h.getByText(/Pausing after this request/).waitFor();
@@ -135,12 +147,24 @@ try {
   await click('Cancel');
   await h.getByText(/Generation cancelled/).waitFor();
   await click('Resume generation');
+  await h.getByText('Review first round', { exact: true }).waitFor();
+  await click('Too hard');
+  await click('Too easy');
+  assert.match(await h.getByLabel('Feedback').inputValue(), /^Make it harder/);
+  await click('Regenerate first round');
   await h.getByText('Response 3-0-0', { exact: true }).waitFor();
+  await app.evaluate(() => global.continueBoard());
+  await h.getByText('Review first round', { exact: true }).waitFor();
+  await click('Library');
+  await click('Create');
+  await h.getByText('Response 3-0-1', { exact: true }).waitFor();
+  await click('Keep & continue');
+  await h.getByText('Response 4-0-0', { exact: true }).waitFor();
   await click('Pause');
   await app.evaluate(() => global.continueBoard());
   await h.getByText(/Paused · Solving board 2/).waitFor();
   await click('Resume');
-  await h.getByText(/Game saved · 1,100 tokens/).waitFor();
+  await h.getByText(/Game saved · 1,700 tokens/).waitFor();
   assert.equal(await h.locator('.creation .checked').count(), 29);
   assert.equal(await h.locator('.creation .warning').count(), 1);
   await h.getByText('Revision 12', { exact: true }).waitFor();
@@ -178,6 +202,12 @@ try {
   await edit.click();
   await summary.waitFor();
   assert.equal(await h.locator('details[open]').count(), 0);
+  await click('Cancel');
+  const row = h.locator('.saved-game').filter({ hasText: 'Practice' });
+  await row.locator('.actions summary').click();
+  await click('Use first round');
+  await h.getByText('Review first round', { exact: true }).waitFor();
+  await h.getByText('Response 3-0-1', { exact: true }).waitFor();
   assert.equal(await app.evaluate(() => !!global.unexpectedRequest), false);
   console.log(
     'Cancel, checkpoint recovery, pause, resume, streaming, low thinking, batch rewrite, warning, tabs and saved game passed',

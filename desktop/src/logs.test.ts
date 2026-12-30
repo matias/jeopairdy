@@ -83,7 +83,7 @@ test('replay full generation from Gemini traces without network and capture inva
     });
   };
   log('start', {
-    pipeline: 2,
+    pipeline: 3,
     action: 'generate',
     input: d,
     settings: { search: false },

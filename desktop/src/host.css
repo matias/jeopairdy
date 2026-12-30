@@ -713,3 +713,14 @@ body:has(.host) {
   color: #8deab5;
   font-weight: 700;
 }
+
+.host .approval label {
+  margin: 8px 0;
+}
+.host .approval + .draft-actions {
+  float: right;
+  margin: 0 0 0 8px;
+}
+.host .approval + .draft-actions + .round-tabs {
+  min-height: 34px;
+}

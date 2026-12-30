@@ -101,8 +101,10 @@ if (first.event === 'legacy.draft') {
       if (search && !r.grounding?.length) data.unverified = true;
       return data;
     }
-    const legacy = !first.data.pipeline && action !== 'sample';
-    if (action === 'sample')
+    const legacy = first.data.pipeline !== 3 && action !== 'sample';
+    if (action === 'sample' && first.data.pipeline !== 3) {
+      console.log('Legacy preview timeline only.');
+    } else if (action === 'sample')
       assert.deepEqual(
         await writeGrid(input, ask, true),
         events.find((e) => e.event === 'sample').data.sample,
@@ -120,22 +122,29 @@ if (first.event === 'legacy.draft') {
           settings.search,
           action === 'skip',
         );
-      const result = compile(draft);
-      const { game, notes } = events.find((e) => e.event === 'compiled').data;
-      for (const k of [
-        'jeopardy',
-        'doubleJeopardy',
-        'finalJeopardy',
-        'metadata',
-      ])
-        assert.deepEqual(result[k], game[k], 'Replay mismatch in ' + k);
-      assert.deepEqual(draft.notes, notes, 'Review notes differ');
+      const paused = events.find((e) => e.event === 'approval');
+      if (paused) {
+        assert.deepEqual(draft.rounds, paused.data.draft.rounds);
+        assert.deepEqual(draft.notes, paused.data.draft.notes);
+        assert.equal(draft.awaitingApproval, true);
+      } else {
+        const result = compile(draft);
+        const { game, notes } = events.find((e) => e.event === 'compiled').data;
+        for (const k of [
+          'jeopardy',
+          'doubleJeopardy',
+          'finalJeopardy',
+          'metadata',
+        ])
+          assert.deepEqual(result[k], game[k], 'Replay mismatch in ' + k);
+        assert.deepEqual(draft.notes, notes, 'Review notes differ');
+      }
     }
     if (legacy)
       console.log(
         'Verified legacy Ready checkpoint and review notes. Model calls were not replayed.',
       );
-    else {
+    else if (first.data.pipeline === 3) {
       assert.equal(i, requests.length);
       console.log('Verified offline replay of', i, 'model calls.');
     }

@@ -12,7 +12,7 @@ export function CreationBoard({
   complete: boolean;
 }) {
   const [selected, select] = useState<number>();
-  const active = Math.min(2, draft.rounds.length);
+  const active = draft.awaitingApproval ? 0 : Math.min(2, draft.rounds.length);
   const tab = selected ?? (complete ? 0 : active);
   const board =
     draft.rounds[tab] ??

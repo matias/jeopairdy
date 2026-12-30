@@ -8,6 +8,10 @@ export type Draft = {
   source: string;
   feedback: string;
   sample?: Grid;
+  reviewFirst?: boolean;
+  awaitingApproval?: boolean;
+  previousBoard?: Grid;
+  spentTokens?: number;
   rounds: Grid[];
   final?: Final;
   notes: string[];
