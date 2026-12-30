@@ -16,6 +16,8 @@ type Data = {
   ips: string[];
   external: boolean;
   tvOpen: boolean;
+  sound: boolean;
+  unanswered?: boolean;
   library: GameConfig[];
   draft: Draft;
   busy: string;
@@ -38,8 +40,9 @@ declare global {
     };
   }
 }
-const tv = location.hash === '#tv';
-const run = window.desk.run;
+const chromeTV = location.protocol === 'http:';
+const tv = chromeTV || location.hash === '#tv';
+const run = window.desk?.run;
 const money = (n: number) =>
   n.toLocaleString('en-US', {
     style: 'currency',
@@ -47,21 +50,62 @@ const money = (n: number) =>
     maximumFractionDigits: 0,
   });
 function App() {
+  const socket = React.useRef<WebSocket>();
   const [data, set] = useState<Data>(),
     [error, fail] = useState(''),
     [page, go] = useState('library'),
     [editing, edit] = useState<GameConfig>(),
     [report, show] = useState<string[]>();
   useEffect(() => {
-    window.desk.listen((d) => set({ ...d, now: d.now - performance.now() }));
+    const update = (d: Data) => set({ ...d, now: d.now - performance.now() });
+    if (chromeTV) {
+      document.title = 'Jeopairdy — TV Display';
+      let stopped = false,
+        timer: number;
+      function connect() {
+        const ws = (socket.current = new WebSocket(
+          'ws://' + location.host + '/tv',
+        ));
+        ws.onmessage = (e) => update(JSON.parse(e.data));
+        ws.onopen = () => {
+          if (navigator.userActivation.hasBeenActive) ws.send('sound');
+        };
+        ws.onclose = () => {
+          if (stopped) return;
+          set(undefined);
+          timer = window.setTimeout(connect, 1200);
+        };
+      }
+      connect();
+      return () => {
+        stopped = true;
+        clearTimeout(timer);
+        socket.current?.close();
+      };
+    }
+    window.desk.listen(update);
     window.onunhandledrejection = (e) => {
       e.preventDefault();
       fail(e.reason.message || String(e.reason));
     };
   }, []);
-  if (!data) return null;
+  if (!data)
+    return chromeTV ? (
+      <main className="tv">
+        <JeopardyTitle />
+        <p>Connecting to Jeopairdy…</p>
+      </main>
+    ) : null;
   return (
     <main className={tv ? 'tv' : ''}>
+      {chromeTV && data.s && !data.sound && (
+        <button
+          className="enable-sound"
+          onClick={() => socket.current?.send('sound')}
+        >
+          Enable TV sound
+        </button>
+      )}
       {error && (
         <aside role="alert" onClick={() => fail('')}>
           {error} ×
@@ -81,6 +125,7 @@ function App() {
                     : 'Show TV window'
                   : 'Open TV display'}
               </button>
+              <button onClick={() => run('chromeTV')}>Open TV in Chrome</button>
               <button onClick={() => run('home')}>
                 {data.s.phase === 'finished' ? 'Home' : 'Save & exit'}
               </button>
@@ -569,7 +614,7 @@ function Game({ s, d }: { s: State; d: Data }) {
     return () => clearInterval(t);
   }, []);
   const now = performance.now() + d.now;
-  useGameSound(s, tv || !d.tvOpen);
+  useGameSound(s, d.sound, d.unanswered);
   const cmd = (action: string, id = '', amount = 0) =>
     run('host', {
       action,

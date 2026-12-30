@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { Logs, silent } from './logs';
 import { mkdtempSync } from 'node:fs';
@@ -186,13 +188,29 @@ async function start() {
       ips: addresses(),
       external: !!external(),
       tvOpen: !!tv,
+      sound: !tv && !room.speaker,
     });
-    if (tv && !tv.isDestroyed()) {
+    if (room.displays.size || (tv && !tv.isDestroyed())) {
       const view = s && structuredClone(s);
       if (view) {
+        delete view.game.metadata;
+        view.nonce = '';
+        view.ready = [];
+        view.buzzes = [];
+        view.turn = '';
+        view.open = view.settle = view.allowance = 0;
+        if (view.phase !== 'write') view.end = 0;
+        if (view.phase !== 'finished') view.history = [];
+        if (
+          !['wagers', 'finalRead', 'write', 'review', 'finished'].includes(
+            view.phase,
+          )
+        )
+          view.game.finalJeopardy.category = '';
         if (view.clue) view.clue = { ...view.clue };
         for (const p of view.players) {
           p.secret = '';
+          p.penalty = 0;
           if (
             view.phase !== 'review' ||
             p.id !== view.finalists[0] ||
@@ -217,7 +235,15 @@ async function start() {
           view.game.finalJeopardy.clue = '';
         if (view.phase !== 'finished') view.game.finalJeopardy.answer = '';
       }
-      tv.webContents.send('snapshot', { ...common, s: view });
+      const snapshot = {
+        now: common.now,
+        unanswered: s?.buzzes.length === 0,
+        qr: s?.phase === 'lobby' ? qr : '',
+        s: view,
+      };
+      if (tv && !tv.isDestroyed())
+        tv.webContents.send('snapshot', { ...snapshot, sound: !room.speaker });
+      room.show(snapshot);
     }
   }
   async function link(ip = addresses()[0]) {
@@ -287,6 +313,20 @@ async function start() {
         });
     } else if (action === 'ip') {
       await link(data);
+    } else if (action === 'chromeTV' && room.state) {
+      const address = 'http://127.0.0.1:' + room.port + '/tv';
+      try {
+        await promisify(execFile)('/usr/bin/open', [
+          '-a',
+          'Google Chrome',
+          address,
+        ]);
+      } catch {
+        throw Error(
+          'Could not open Google Chrome. Open this address in Chrome on this Mac: ' +
+            address,
+        );
+      }
     } else if (action === 'tv') {
       showTV();
     } else if (action === 'home') {

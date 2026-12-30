@@ -1,6 +1,14 @@
+import { fileURLToPath } from 'node:url';
+declare const LOCAL_AUDIO: string;
+const cues = [
+  'jeopardy-intro-full.ogg',
+  'jeopardy-think.mp3',
+  'jeopardy-times-up.mp3',
+  'jeopardy-board-fill.mp3',
+];
 import { silent, gameSnapshot, type RecordEvent } from './logs';
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -55,6 +63,24 @@ export function phoneState(s: State, p: Person) {
 }
 export class Room {
   peers = new Set<Peer>();
+  displays = new Set<WebSocket>();
+  speaker?: WebSocket;
+  private local(req: import('node:http').IncomingMessage) {
+    return (
+      req.socket.remoteAddress === '127.0.0.1' &&
+      req.headers.host === '127.0.0.1:' + this.port
+    );
+  }
+  show(snapshot: { now: number; qr: string; s?: State; unanswered: boolean }) {
+    for (const socket of this.displays)
+      if (socket.readyState === WebSocket.OPEN)
+        socket.send(
+          JSON.stringify({
+            ...snapshot,
+            sound: this.speaker === socket,
+          }),
+        );
+  }
   server = createServer((req, res) => {
     const file: Record<string, string> = {
       '/': 'phone.html',
@@ -62,13 +88,32 @@ export class Room {
       '/phone.js': 'phone.js',
     };
     const path = req.url?.split('?')[0] || '';
+    if (this.local(req)) {
+      Object.assign(file, {
+        '/tv': 'display.html',
+        '/display.css': 'display.css',
+        '/display.js': 'display.js',
+      });
+      if (cues.some((c) => path === '/audio/' + c)) {
+        res.setHeader(
+          'Content-Type',
+          path.endsWith('ogg') ? 'audio/ogg' : 'audio/mpeg',
+        );
+        createReadStream(fileURLToPath(new URL(path.slice(7), LOCAL_AUDIO)))
+          .on('error', () =>
+            res.headersSent ? res.destroy() : res.writeHead(404).end(),
+          )
+          .pipe(res);
+        return;
+      }
+    }
     if (!Object.hasOwn(file, path)) {
       res.writeHead(404).end();
       return;
     }
     res.setHeader(
       'Content-Type',
-      (path === '/'
+      (path === '/' || path === '/tv'
         ? 'text/html'
         : path.endsWith('js')
           ? 'text/javascript'
@@ -87,6 +132,7 @@ export class Room {
       origin: string;
       req: import('node:http').IncomingMessage;
     }) =>
+      (req.url !== '/tv' || this.local(req)) &&
       origin === 'http://' + req.headers.host &&
       [...addresses(), '127.0.0.1'].some(
         (a) => req.headers.host === a + ':' + this.port,
@@ -100,7 +146,23 @@ export class Room {
     public state: State | undefined,
     public update: (persist: boolean) => void,
   ) {
-    this.ws.on('connection', (socket) => {
+    this.ws.on('connection', (socket, req) => {
+      if (req.url === '/tv') {
+        this.displays.add(socket);
+        socket.on('error', () => socket.terminate());
+        socket.on('close', () => {
+          this.displays.delete(socket);
+          if (this.speaker === socket) this.speaker = undefined;
+          this.update(false);
+        });
+        socket.on('message', (raw) => {
+          if (raw.toString() !== 'sound') return;
+          this.speaker = socket;
+          this.update(false);
+        });
+        this.update(false);
+        return;
+      }
       const peer: Peer = { socket, samples: [], sent: 0, last: clock() };
       this.peers.add(peer);
       socket.on('error', () => socket.terminate());
@@ -150,6 +212,7 @@ export class Room {
   stop() {
     clearInterval(this.interval);
     this.disconnect();
+    for (const socket of this.displays) socket.terminate();
     this.ws.close();
     this.server.close();
   }

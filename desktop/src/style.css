@@ -557,3 +557,9 @@ dialog img {
   font-size: 1.5rem;
   padding: 3vw;
 }
+.enable-sound {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  z-index: 4;
+}

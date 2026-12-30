@@ -13,6 +13,17 @@ pnpm --dir desktop start
 
 To package a local build, run `pnpm --dir desktop package` and open `desktop/release/Jeopairdy.app`. The build uses the installed Electron runtime for the current Mac architecture. It is ad hoc signed for local use. It is not notarized for redistribution.
 
+## Cast to NVIDIA SHIELD
+
+1. Connect the Mac and SHIELD to the same Wi-Fi. Load a game and choose **Open TV in Chrome** in the host window.
+2. Click **Enable TV sound** in the new tab. The Mac app hands off game audio to that tab.
+3. In Chrome, open **Cast** from the menu, choose **Cast tab** under Sources and pick the SHIELD. Keep the TV tab open and return to Electron to host. Sharing the whole screen can expose answers.
+4. Stop casting in Chrome and close the tab to return sound to Electron. After a page refresh, click **Enable TV sound** again if prompted.
+
+The TV page is local to the host Mac. Chrome mirrors the tab to the TV. Casting can delay the picture and audio. Buzzer timing on the Mac and phones is unchanged.
+
+Run `node cast-smoke.mjs` from the desktop directory after packaging for an isolated Chrome test. This exercises the local TV page without a physical Cast device.
+
 ## Hosting a game
 
 1. Connect the Mac and phones to the same trusted Wi-Fi. Allow local network access and incoming connections when macOS asks. Guest networks with device isolation will block the phones.

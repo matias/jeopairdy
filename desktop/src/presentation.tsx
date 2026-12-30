@@ -7,13 +7,17 @@ import { audioManager } from '../../lib/audio';
 declare const LOCAL_AUDIO: string;
 
 // Play the host's existing local files from one window only.
-export function useGameSound(s: State, enabled: boolean) {
+export function useGameSound(
+  s: State,
+  enabled: boolean,
+  unanswered = s.buzzes.length === 0,
+) {
   const last = useRef<State['phase']>();
   const phase = s.phase;
   const emptyBoard = !s.game[s.round].categories.some((c) =>
     c.clues.some((q) => s.used.includes(q.id)),
   );
-  const unanswered = s.buzzes.length === 0;
+
   useEffect(() => {
     const before = last.current;
     last.current = phase;
@@ -29,7 +33,10 @@ export function useGameSound(s: State, enabled: boolean) {
               ? 'times-up.mp3'
               : null;
     if (!cue) return;
-    const path = LOCAL_AUDIO + 'jeopardy-' + cue;
+    const path =
+      (location.protocol === 'http:' ? '/audio/' : LOCAL_AUDIO) +
+      'jeopardy-' +
+      cue;
     void audioManager.play(path, {
       loop: phase === 'lobby' || phase === 'write',
       volume: phase === 'lobby' ? 0.6 : 1,
