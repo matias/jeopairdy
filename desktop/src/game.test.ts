@@ -284,3 +284,37 @@ test('thirty issues get one batch and resume directly at the recheck', async () 
   assert.equal(d.reviews?.[0].filter((m) => m === 'checked').length, 29);
   assert.equal(d.reviews?.[0][29], 'warning');
 });
+test('Final locks wagers and duration on reveal, then accepts revisions until the chosen deadline', () => {
+  const s = session(example()),
+    a = addPlayer(s, 'A'),
+    b = addPlayer(s, 'B'),
+    c = addPlayer(s, 'C');
+  a.score = 500;
+  b.score = 200;
+  host(s, 'start', '', 0);
+  host(s, 'final', '', 0);
+  assert.deepEqual(s.finalists, [b.id, a.id]);
+  assert.equal(phoneState(s, a).clue, '');
+  assert.equal(submit(s, c, 0, 0), false);
+  assert.equal(submit(s, a, 250, 0), true);
+  for (const n of [0, 1.5, NaN, 3601])
+    assert.throws(() => host(s, 'show', '', 0, 0, n));
+  assert.equal(s.phase, 'wagers');
+  host(s, 'show', '', 0, 0, 15);
+  assert.equal(phoneState(s, b).wager, 0);
+  assert.equal(submit(s, a, 200, 1), false);
+  assert.equal(phoneState(s, a).clue, s.game.finalJeopardy.clue);
+  assert.equal(submit(s, a, 'early', 1), false);
+  host(s, 'timer', '', 100);
+  assert.equal(s.end, 15100);
+  assert.equal(submit(s, a, 'first', 300), true);
+  assert.equal(submit(s, a, 'second', 15099), true);
+  assert.equal(submit(s, a, 'late', 15100), false);
+  assert.equal(phoneState(s, a).response, 'second');
+  assert.equal(submit(s, c, 'ineligible', 300), false);
+  const resumed = recover(structuredClone(s), 20000);
+  host(resumed, 'timer', '', 20000);
+  assert.equal(resumed.end, 35000);
+  advance(s, 15100);
+  assert.equal(s.phase, 'review');
+});

@@ -1010,19 +1010,37 @@ function Game({ s, d }: { s: State; d: Data }) {
                           .map((id) => player(id)?.name)
                           .join(', ') || 'nobody'}
                       </p>
-                      <button
-                        onClick={() => {
+                      <form
+                        className="final-time"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const seconds = Number(
+                            new FormData(e.currentTarget).get('seconds'),
+                          );
                           if (
                             s.finalists.every(
                               (id) => player(id)?.wager != null,
                             ) ||
                             confirm('Use zero for missing wagers?')
                           )
-                            cmd('show');
+                            cmd('show', '', seconds);
                         }}
                       >
-                        Show final clue
-                      </button>
+                        <label>
+                          Answer time (seconds)
+                          <input
+                            type="number"
+                            name="seconds"
+                            defaultValue={s.finalSeconds}
+                            min={1}
+                            max={3600}
+                            step={1}
+                            required
+                          />
+                        </label>
+                        <button className="primary">Show final clue</button>
+                      </form>
+                      <p>Start the countdown after reading the clue.</p>
                     </>
                   )}
                 </>
@@ -1034,7 +1052,13 @@ function Game({ s, d }: { s: State; d: Data }) {
                   )}
                 </>
               )}
-              {s.phase === 'finalRead' && btn('timer', 'Start 60 seconds')}
+              {s.phase === 'finalRead' &&
+                btn(
+                  'timer',
+                  'Start ' +
+                    s.finalSeconds +
+                    (s.finalSeconds === 1 ? ' second' : ' seconds'),
+                )}
               {s.phase === 'write' && <h2>{left}s remaining</h2>}
               {s.phase === 'review' && next && (
                 <>

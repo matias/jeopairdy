@@ -34,6 +34,7 @@ export function session(game: GameConfig, seconds = 20) {
     room: randomUUID(),
     game,
     seconds,
+    finalSeconds: 60,
     players: [] as Person[],
     round: 'jeopardy' as 'jeopardy' | 'doubleJeopardy',
     phase: 'lobby' as Phase,
@@ -145,7 +146,7 @@ export function host(
   id: string,
   now: number,
   delay = 50,
-  amount = 0,
+  amount = action === 'show' ? 60 : 0,
 ) {
   const p = s.players.find((x) => x.id === id);
   if (
@@ -233,6 +234,9 @@ export function host(
       break;
     case 'wagers':
       if (action === 'show') {
+        if (!Number.isSafeInteger(amount) || amount < 1 || amount > 3600)
+          throw Error('Use 1–3600 whole seconds for Final.');
+        s.finalSeconds = amount;
         for (const x of s.players)
           if (s.finalists.includes(x.id)) x.wager ??= 0;
         s.phase = 'finalRead';
@@ -240,7 +244,7 @@ export function host(
       break;
     case 'finalRead':
       if (action === 'timer') {
-        s.end = now + 60000;
+        s.end = now + s.finalSeconds * 1000;
         s.phase = 'write';
       }
       break;
@@ -290,6 +294,7 @@ export function submit(s: State, p: Person, value: unknown, now: number) {
   return false;
 }
 export function recover(s: State, now: number) {
+  s.finalSeconds ??= 60;
   if (['check', 'blocked'].includes(s.phase)) {
     s.phase = 'read';
     resetClock(s);

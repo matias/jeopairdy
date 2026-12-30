@@ -686,3 +686,21 @@ body:has(.host) {
     }
   }
 }
+.host .final-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0 8px;
+  & label,
+  & button {
+    margin: 0;
+  }
+  & input {
+    height: 42px;
+  }
+}
+.host .final-time + p {
+  font-size: 13px;
+  color: var(--muted);
+}
