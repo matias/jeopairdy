@@ -3,7 +3,24 @@ import { readStream } from './stream';
 import { silent, type RecordEvent } from './logs';
 // Keep desktop instructions independent of the hosted prompt's fixed board sizes and
 // expert-only upper values. The same audience selects the calibration for every pass.
-const editor = `You write concise spoken trivia for a group game. Style each clue as a statement, with a response phrased as a question. Aim for at most 30 words per clue. Use precise facts with one defensible answer. Use playful but useful category names. Blend supplied themes across subjects instead of making a board of obvious topic labels.
+const concise =
+  'Target 15 words per clue, normally 10–20. Limit the clue text alone to 20 words and 119 characters including spaces and punctuation, even in Final. Use one natural spoken sentence. Cut scene-setting, filler, redundant hints and decorative adjectives. Keep the decisive facts, difficulty and unique solution. Never truncate or use cryptic abbreviations. For a length-only repair, tighten the original clue and keep the same answer.';
+export function lengthIssues(clue: string) {
+  const count = clue.trim().split(/\s+/u).length;
+  const chars = Array.from(clue).length;
+  return count > 20 || chars > 119
+    ? [
+        'Too long (' +
+          count +
+          ' words, ' +
+          chars +
+          ' characters). Limit to 20 words and 119 characters.',
+      ]
+    : [];
+}
+const editor = (
+  d: Draft,
+) => `You write concise spoken trivia for a group game. Style each clue as a statement, with a response phrased as a question. ${d.legacyLength ? 'Aim for at most 30 words per clue.' : concise} Use precise facts with one defensible answer. Use playful but useful category names. Blend supplied themes across subjects instead of making a board of obvious topic labels.
 Calibrate relative to the described players. Level 1 needs a widely recognized association, 2 one familiar detail, 3 a connection between two hints, 4 a less direct inference and 5 a rewarding deduction from multiple specific hints. General knowledge and reasoning should work even at the top. Don't substitute obscure names, arbitrary dates or rote recall for difficulty. In round two increase the challenge while keeping its entry level accessible. For mixed ages, offer entry points for younger players across categories. Do not set the entire board at the youngest player's level. Keep vocabulary accessible while varying the reasoning required. At levels 4 and 5, test whether one famous hint alone gives away the answer. If it does, remove that hint and make two individually insufficient details converge on one familiar answer. Respect explicit host feedback over default difficulty assumptions. Use plain text without markdown.`;
 import {
   grid,
@@ -224,7 +241,7 @@ export async function writeGrid(
       ' with six categories, each with five clues in ascending difficulty. Build from accessible recall to multistep reasoning. Do not repeat these prior rounds: ' +
       JSON.stringify(d.rounds);
   const x = await ask(
-    editor +
+    editor(d) +
       '\n' +
       guidance +
       '\n' +
@@ -267,7 +284,7 @@ export async function replace(
 ) {
   return pair(
     await ask(
-      editor +
+      editor(d) +
         guidance +
         ' Write a replacement at the same difficulty and in the same category. Level 1 easiest to 5 hardest. ' +
         context(d) +
@@ -334,6 +351,7 @@ async function inspect(
     );
   return items.map((p, i) =>
     [
+      ...(d.legacyLength ? [] : lengthIssues(p.clue)),
       ...(d.variety?.avoid.includes(canonical(p.answer))
         ? ['recently used answer']
         : []),
@@ -375,7 +393,7 @@ async function repair(
     if (!changed.length) return;
     checkpoint('Revising ' + changed.length + ' · ' + label);
     const result = await ask(
-      editor +
+      editor(d) +
         guidance +
         ' Write a replacement for each flagged index. Keep its category and level. Return {"replacements":[{"index":0,"clue":"...","answer":"..."}]} using original indices. ' +
         context(d) +
@@ -468,7 +486,7 @@ export async function generate(
     if (!d.candidates) {
       checkpoint('Writing Final candidates');
       const x = await ask(
-        editor +
+        editor(d) +
           guidance +
           ' Create five distinct Final candidates. Require two connected hints leading to a familiar answer through deduction. ' +
           context(d) +

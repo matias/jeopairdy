@@ -502,7 +502,7 @@ async function start() {
       }
       tokens = generating ? (data.spentTokens ?? 0) : 0;
       record('start', {
-        pipeline: 3,
+        pipeline: 4,
         action,
         previous,
         settings,

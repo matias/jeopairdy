@@ -52,7 +52,7 @@ Hydrogen writes and Helium reviews by default. In **Settings**, set **Generation
 
 **Avoid recent answers** is on by default. The writer receives up to 120 normalized answer names from the five most recent library entries, six first-round drafts and the board being revised. Exact matches enter the regular batch review. Aliases and similar facts can still slip through. Disable this for narrowly themed games where repeating answers is intentional. Saving with it off clears the rolling draft history. Existing library entries, active drafts and logs are retained.
 
-The first launch replaces saved Neon IDs with Helium. A normal game uses 10–16 requests, excluding previews, host-requested revisions, manual changes and retries. Each first-round regeneration adds 3–5 calls. Review allows one batch of fixes per round and one recheck of those changes.
+The first launch replaces saved Neon IDs with Helium. A normal game uses 10–16 requests, excluding previews, host-requested revisions, manual changes and retries. Each first-round regeneration adds 3–5 calls. Clues target 15 words. Review flags clues over 20 words or 119 characters including spaces, with one batch of fixes per round and one recheck. Unresolved length warnings leave the full clue available for manual editing.
 
 Resume an interrupted draft or skip a failed review with a warning. The library editor can change titles, categories, clues and responses or request individual replacements. Exported JSON includes the solutions. Import expects a GameConfig with two six-category boards, five complete pairs per category in ascending value order, and a complete Final.
 

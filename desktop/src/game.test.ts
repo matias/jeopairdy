@@ -419,3 +419,43 @@ test('thinking settings have model-specific options and safe defaults', async ()
   assert.equal(thinkingLevel('gemini-helium', 'MINIMAL'), 'MINIMAL');
   assert.equal(thinkingLevel('custom'), undefined);
 });
+
+test('spoken clue targets include spaces and allow exactly 20 words and 119 characters', async () => {
+  const { lengthIssues } = await import('./generate');
+  const boundary = Array(20).fill('abcde').join(' ');
+  assert.equal(boundary.length, 119);
+  assert.deepEqual(lengthIssues(boundary), []);
+  assert.equal(lengthIssues(boundary + '.').length, 1);
+  assert.equal(lengthIssues('hi '.repeat(21).trim()).length, 1);
+});
+test('overlong clues enter the existing repair batch once and persistent issues stay playable', async () => {
+  const d = empty();
+  d.reviewFirst = true;
+  const board = example().jeopardy;
+  board.categories[0].clues[0].clue = 'far '.repeat(21).trim();
+  let batches = 0;
+  await generate(
+    d,
+    async (prompt) => {
+      if (prompt.startsWith('Solve each'))
+        return {
+          solutions: Array.from({ length: 30 }, (_, index) => ({ index })),
+        };
+      if (prompt.startsWith('Independent trivia')) return { issues: [] };
+      assert.match(prompt, /Target 15 words/);
+      if (prompt.includes('Write a replacement')) {
+        batches++;
+        assert.match(prompt, /Too long/);
+        return {
+          replacements: [{ index: 0, clue: 'x'.repeat(120), answer: 'Sun' }],
+        };
+      }
+      return board;
+    },
+    () => {},
+    false,
+  );
+  assert.equal(batches, 1);
+  assert.equal(d.reviews?.[0][0], 'warning');
+  assert.equal(d.rounds[0][0].clues[0].clue.length, 120);
+});

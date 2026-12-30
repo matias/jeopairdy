@@ -101,8 +101,10 @@ if (first.event === 'legacy.draft') {
       if (search && !r.grounding?.length) data.unverified = true;
       return data;
     }
-    const legacy = first.data.pipeline !== 3 && action !== 'sample';
-    if (action === 'sample' && first.data.pipeline !== 3) {
+    const supported = [3, 4].includes(first.data.pipeline);
+    if (first.data.pipeline === 3) input.legacyLength = true;
+    const legacy = !supported && action !== 'sample';
+    if (action === 'sample' && !supported) {
       console.log('Legacy preview timeline only.');
     } else if (action === 'sample')
       assert.deepEqual(
@@ -144,7 +146,7 @@ if (first.event === 'legacy.draft') {
       console.log(
         'Verified legacy Ready checkpoint and review notes. Model calls were not replayed.',
       );
-    else if (first.data.pipeline === 3) {
+    else if (supported) {
       assert.equal(i, requests.length);
       console.log('Verified offline replay of', i, 'model calls.');
     }

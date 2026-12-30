@@ -3,6 +3,7 @@ export type Pair = { clue: string; answer: string };
 export type Grid = { name: string; clues: Pair[] }[];
 export type Final = Pair & { category: string };
 export type Draft = {
+  legacyLength?: boolean; // Offline replay of pipeline 3 only.
   topics: string;
   difficulty: string;
   source: string;
