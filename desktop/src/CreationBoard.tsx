@@ -6,13 +6,23 @@ export function CreationBoard({
   draft,
   preview,
   complete,
+  waiting,
+  refreshing,
+  disabled,
+  onRefresh,
 }: {
   draft: Draft;
   preview?: Grid;
   complete: boolean;
+  waiting: boolean;
+  refreshing?: string;
+  disabled: boolean;
+  onRefresh?: (round: number, index: number) => void;
 }) {
   const [selected, select] = useState<number>();
-  const active = draft.awaitingApproval ? 0 : Math.min(2, draft.rounds.length);
+  const active = draft.awaitingApproval
+    ? draft.rounds.length - 1
+    : Math.min(2, draft.rounds.length);
   const tab = selected ?? (complete ? 0 : active);
   const board =
     draft.rounds[tab] ??
@@ -21,6 +31,11 @@ export function CreationBoard({
   const marks = draft.reviews?.[tab] ?? [];
   function tile(index: number, p?: Pair) {
     const status = marks[index];
+    const updating = refreshing === tab + '-' + index;
+    const label =
+      tab === 2
+        ? 'Regenerate Final clue'
+        : 'Regenerate clue ' + (index + 1) + ' in ' + labels[tab];
     const text = {
       checked: 'Reviewed',
       fixing: 'Revising',
@@ -29,7 +44,10 @@ export function CreationBoard({
       skipped: 'Skipped',
     }[status];
     return (
-      <article key={index}>
+      <article
+        key={index}
+        className={waiting && !p ? 'ghost' : updating ? 'updating' : ''}
+      >
         <div>
           {tab !== 2 && (
             <span className="amount">
@@ -40,6 +58,29 @@ export function CreationBoard({
             <strong className={status} aria-label={text} title={text}>
               {status === 'checked' ? '✓' : status === 'warning' ? '⚠' : text}
             </strong>
+          )}
+          {onRefresh && p && (status === 'checked' || status === 'warning') && (
+            <button
+              className="refresh"
+              title={label}
+              aria-label={label}
+              disabled={disabled}
+              onClick={() => onRefresh(tab, index)}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4M3 14a9 9 0 0 0 16 4" />
+              </svg>
+            </button>
           )}
         </div>
         {p && (
@@ -82,7 +123,7 @@ export function CreationBoard({
           {last ? (
             tile(0, last)
           ) : (
-            <article>
+            <article className={waiting ? 'ghost' : ''}>
               {draft.candidates
                 ? 'Selecting from five candidates…'
                 : 'Writing candidates…'}

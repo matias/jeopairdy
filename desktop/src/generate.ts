@@ -247,8 +247,10 @@ export async function writeGrid(
       '\n' +
       context(d) +
       '\n' +
-      (d.previousBoard && !sample && !d.rounds.length
-        ? 'Revise this first round using the host feedback. Compare difficulty against the actual prior clues at each value. Keep the category direction unless asked to change it. Write fresh clues and avoid repeating solutions. Previous board: ' +
+      (d.previousBoard && !sample
+        ? 'Revise this ' +
+          (d.rounds.length ? 'second' : 'first') +
+          ' round using the host feedback. Compare difficulty against the actual prior clues at each value. Keep the category direction unless asked to change it. Write fresh clues and avoid repeating solutions. Previous board: ' +
           JSON.stringify(d.previousBoard) +
           '\n'
         : '') +
@@ -375,8 +377,9 @@ async function repair(
   ask: Ask,
   search: boolean,
   checkpoint: (step: string) => void,
+  extra: Item[] = [],
 ) {
-  const prev = d.rounds.flatMap(list),
+  const prev = [...d.rounds.flatMap(list), ...extra],
     round = d.rounds.length;
   const label = round === 2 ? 'Final' : 'board ' + (round + 1);
   const reviews = (d.reviews ??= []);
@@ -459,6 +462,7 @@ export async function generate(
   while (d.rounds.length < 2) {
     const n = d.rounds.length + 1;
     if (!d.pending) {
+      if (d.reviewSecond) d.reviewStart = d.notes.length;
       checkpoint('Writing board ' + n);
       d.pending = await writeGrid(d, ask, false, preview);
     }
@@ -474,10 +478,10 @@ export async function generate(
     );
     d.rounds.push(d.pending);
     delete d.pending;
-    if (n === 1 && d.reviewFirst) {
+    if ((n === 1 && d.reviewFirst) || (n === 2 && d.reviewSecond)) {
       delete d.previousBoard;
       d.awaitingApproval = true;
-      checkpoint('Review first round');
+      checkpoint(n === 1 ? 'Review first round' : 'Review second round');
       return;
     }
     checkpoint('Board ' + n + ' saved');
@@ -522,4 +526,68 @@ export async function generate(
     }
   }
   checkpoint('Ready');
+}
+
+// Work on a private copy until both writing and review succeed.
+export async function refreshClue(
+  input: Draft,
+  round: number,
+  index: number,
+  ask: Ask,
+  checkpoint: (step: string) => void,
+  search: boolean,
+) {
+  const d = structuredClone(input);
+  const mark = d.reviews?.[round]?.[index];
+  if (mark !== 'checked' && mark !== 'warning')
+    throw Error('Select a reviewed clue.');
+  const boards = d.rounds.map(list);
+  if (d.final) boards.push([{ ...d.final, level: 5, index: 0 }]);
+  const original = boards[round][index];
+  checkpoint('Regenerating clue');
+  const revised = await replace(
+    d,
+    original,
+    round === 2
+      ? 'New Final clue and solution with two converging hints and a satisfying deduction'
+      : 'New clue and different solution',
+    boards.flat(),
+    ask,
+  );
+  // A one-item audit uses local index zero. Keep the rest of the game as context.
+  const item = { ...original, ...revised, index: 0 };
+  const work: Draft = {
+    ...d,
+    rounds: d.rounds.slice(0, round),
+    reviews: [],
+    notes: [],
+    pending:
+      round === 2 ? undefined : [{ name: item.category, clues: [revised] }],
+  };
+  await repair(
+    work,
+    [item],
+    ask,
+    search,
+    checkpoint,
+    boards.slice(round).flat(),
+  );
+  if (round === 2) d.final = d.finalPreview = final(item);
+  else d.rounds[round][Math.floor(index / 5)].clues[index % 5] = pair(item);
+  d.reviews![round][index] = work.reviews![round][0];
+  const notes = [
+    original.category +
+      ' · ' +
+      original.level +
+      ' — Host refresh | ' +
+      original.clue +
+      ' → ' +
+      item.clue,
+    ...work.notes,
+  ];
+  if (round === 0 && d.rounds.length === 2 && d.reviewStart != null) {
+    d.notes.splice(d.reviewStart, 0, ...notes);
+    d.reviewStart += notes.length;
+  } else d.notes.push(...notes);
+  return d;
 }

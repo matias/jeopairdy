@@ -739,3 +739,57 @@ body:has(.host) {
   font-size: 13px;
   margin: -6px 0 14px;
 }
+.host .request-time {
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.host .creation .amount {
+  margin-right: auto;
+}
+.host .creation article div {
+  justify-content: flex-end;
+}
+.host .creation button.refresh {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  min-height: 26px;
+  background: transparent;
+  color: #bfd9ff;
+  border: 0;
+}
+.host .creation button.refresh:hover {
+  background: #31517d;
+  color: white;
+}
+.host .creation .ghost::after {
+  content: '';
+  display: block;
+  height: 8px;
+  margin: 10px 0 20px;
+  border-radius: 3px;
+  background: #45628c;
+  box-shadow: 0 15px #344f75;
+  width: 85%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .host .creation .ghost::after,
+  .host .request-time,
+  .host .creation .fixing,
+  .host .creation .checking {
+    animation: waiting 1s ease-in-out infinite alternate;
+  }
+  .host .creation .updating svg {
+    animation: refreshing 1s linear infinite;
+  }
+}
+@keyframes waiting {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes refreshing {
+  to {
+    transform: rotate(360deg);
+  }
+}

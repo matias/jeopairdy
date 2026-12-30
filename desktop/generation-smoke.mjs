@@ -11,6 +11,10 @@ const app = await _electron.launch({
 try {
   const h = await app.firstWindow();
   h.setDefaultTimeout(7000);
+  h.on('dialog', async (d) => {
+    console.log(d.message());
+    await d.dismiss();
+  });
   await h.getByText('Saved Games').waitFor();
   await app.evaluate(({ safeStorage }) => {
     safeStorage.isEncryptionAvailable = () => true;
@@ -62,7 +66,12 @@ try {
               : []
           ).map((index) => ({ index, reason: 'Ambiguous' })),
         };
-      } else if (prompt.includes('Write a replacement'))
+      } else if (prompt.includes('Write a replacement at the same difficulty'))
+        result = {
+          clue: 'Fresh clue ' + audits,
+          answer: 'Fresh answer ' + audits,
+        };
+      else if (prompt.includes('Write a replacement'))
         result = {
           replacements: [0, 12].map((index) => ({
             index,
@@ -84,10 +93,12 @@ try {
           throw Error('Expected streaming');
         if (
           !prompt.includes('avoidPastAnswers') ||
-          !prompt.includes('milky way')
+          (n < 4 && !prompt.includes('milky way'))
         )
           throw Error('missing library history');
         n++;
+        if (n === 5 && !prompt.includes('Response 4-0-1'))
+          throw Error('Missing previous second round');
         if (n === 3 && !prompt.includes('Response 2-0-1'))
           throw Error('Missing previous board');
         const raw = JSON.stringify({
@@ -142,6 +153,8 @@ try {
   await h.locator('textarea').first().fill('Practice');
   await click('Generate first round');
   await h.getByText('Response 1-0-0', { exact: true }).waitFor();
+  await h.getByText(/Receiving board/).waitFor();
+  assert.equal(await h.locator('.ghost').count(), 29);
   assert.equal(await h.locator('.creation em').count(), 1);
   assert.equal(await h.locator('textarea').count(), 0);
   await click('Cancel');
@@ -174,14 +187,24 @@ try {
   await app.evaluate(() => global.continueBoard());
   await h.getByText(/Paused · Solving board 2/).waitFor();
   await click('Resume');
-  await h.getByText(/Game saved · 1,700 tokens/).waitFor();
+  await h.getByText('Review second round', { exact: true }).waitFor();
+  await click('Regenerate second round');
+  await h.getByText('Response 5-0-0', { exact: true }).waitFor();
+  await h.getByText('Review second round', { exact: true }).waitFor();
+  await click('Regenerate clue 8 in Double Jeopairdy');
+  await h.getByText('Fresh answer 6', { exact: true }).waitFor();
+  await click('Keep & continue');
+  await h.getByText(/Game saved · 2,300 tokens/).waitFor();
   assert.equal(await h.locator('.creation .checked').count(), 29);
   assert.equal(await h.locator('.creation .warning').count(), 1);
   await h.getByText('Revision 12', { exact: true }).waitFor();
   await click('Double Jeopairdy');
   assert.equal(await h.locator('.creation .checked').count(), 30);
+  await h.getByText('Fresh answer 6', { exact: true }).waitFor();
   await click('Final Jeopairdy');
   await h.getByText('Exampleland', { exact: true }).waitFor();
+  await click('Regenerate Final clue');
+  await h.getByText('Fresh answer 8', { exact: true }).waitFor();
   await click('First Round');
   await click('Saved Games');
   await h.getByText('Practice', { exact: true }).first().waitFor();
@@ -202,7 +225,7 @@ try {
     .locator('.saved-game')
     .filter({ hasText: 'Practice' })
     .getByRole('button', { name: 'Edit' });
-  const summary = h.locator('summary').filter({ hasText: 'Review notes (3)' });
+  const summary = h.locator('summary').filter({ hasText: 'Review notes (5)' });
   await edit.click();
   await summary.waitFor();
   assert.equal(await h.locator('details[open]').count(), 0);

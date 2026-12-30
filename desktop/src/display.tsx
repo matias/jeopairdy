@@ -29,6 +29,7 @@ type Data = {
   library: GameConfig[];
   draft: Draft;
   busy: string;
+  requestStarted?: number;
   preview?: Draft['pending'];
   tokens: number;
   generating: boolean;
@@ -184,6 +185,13 @@ function App() {
                   : ''}
             {data.busy} · {data.tokens.toLocaleString()} tokens
           </span>
+          {data.requestStarted && (
+            <RequestTimer
+              key={data.requestStarted}
+              start={data.requestStarted}
+              streaming={!!data.preview?.some((c) => c.name || c.clues.length)}
+            />
+          )}
           {data.generating && data.generationState !== 'cancelling' && (
             <div>
               {data.generationState === 'running' ? (
@@ -565,16 +573,64 @@ const suggestions = {
   'Too hard':
     'Make it easier. Use more familiar references and give clearer hints at each level.',
 };
+function RequestTimer({
+  start,
+  streaming,
+}: {
+  start: number;
+  streaming: boolean;
+}) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <small className="request-time">
+      {streaming ? 'Receiving board' : 'Waiting for Gemini'} ·{' '}
+      {Math.max(0, Math.floor((now - start) / 1000))}s
+    </small>
+  );
+}
 function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   const [x, set] = useState(d.draft);
   const [cancelled, setCancelled] = useState(false);
-  const [result, finish] = useState<{ completed: Draft; tokens: number }>();
+  const [result, finish] = useState<{
+    completed: Draft;
+    tokens: number;
+    gameId: string;
+  }>();
   const draft = result?.completed ?? (d.busy ? d.draft : x);
+  const second = draft.rounds.length === 2;
+  const roundName = second ? 'second round' : 'first round';
+  const [refreshing, refresh] = useState<string>();
+  async function regenerate(round: number, index: number) {
+    refresh(round + '-' + index);
+    try {
+      const updated = await run('refreshClue', {
+        round,
+        index,
+        gameId: result?.gameId,
+        completed: result?.completed,
+      });
+      if (updated) {
+        if (result)
+          finish({
+            ...result,
+            completed: updated,
+            tokens: updated.spentTokens,
+          });
+        else set(updated);
+      }
+    } finally {
+      refresh(undefined);
+    }
+  }
   const locked =
     !!d.draft.rounds.length || !!d.draft.pending || !!d.draft.candidates;
   useEffect(() => {
     if (!d.busy) set(d.draft);
-  }, [d.busy, d.draft.awaitingApproval]);
+  }, [d.busy, d.draft.awaitingApproval, d.draft.spentTokens]);
   function save(v: Draft) {
     setCancelled(false);
     set(v);
@@ -604,7 +660,9 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
           <button className="primary" onClick={() => done(draft.notes)}>
             Saved Games
           </button>
-          <button onClick={() => finish(undefined)}>Create another game</button>
+          <button disabled={!!d.busy} onClick={() => finish(undefined)}>
+            Create another game
+          </button>
         </div>
       )}
       {!result && !d.generating && !locked && (
@@ -666,7 +724,7 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
       {!result && !d.generating && draft.awaitingApproval && (
         <section className="approval">
           <div className="row">
-            <h2 className="grow">Review first round</h2>
+            <h2 className="grow">Review {roundName}</h2>
             {draft.spentTokens != null && (
               <small>{draft.spentTokens.toLocaleString()} tokens</small>
             )}
@@ -675,15 +733,15 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
               onClick={() =>
                 generate('generate', {
                   ...draft,
-                  previousBoard: draft.rounds[0],
-                  rounds: [],
-                  notes: [],
-                  reviews: [],
+                  previousBoard: draft.rounds.at(-1),
+                  rounds: draft.rounds.slice(0, -1),
+                  notes: draft.notes.slice(0, draft.reviewStart ?? 0),
+                  reviews: draft.reviews?.slice(0, -1),
                   awaitingApproval: false,
                 })
               }
             >
-              Regenerate first round
+              Regenerate {roundName}
             </button>
             <button
               className="primary"
@@ -697,6 +755,7 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
             <label className="grow">
               Feedback
               <textarea
+                disabled={!!d.busy}
                 rows={2}
                 placeholder="What should change?"
                 value={draft.feedback}
@@ -705,6 +764,7 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
             </label>
             {Object.entries(suggestions).map(([label, instruction]) => (
               <button
+                disabled={!!d.busy}
                 key={label}
                 onClick={() => {
                   const prior = draft.feedback
@@ -724,8 +784,8 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
             ))}
           </div>
           <small>
-            Regenerate to change this board, or keep it and apply feedback to
-            Double and Final.
+            Regenerate to change this board, or keep it and apply feedback to{' '}
+            {second ? 'Final' : 'Double and Final'}.
           </small>
           {!d.hasKey && <p>Enter a Gemini key in Settings to continue.</p>}
         </section>
@@ -757,7 +817,22 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
         </div>
       )}
       {(result || d.generating || locked) && (
-        <CreationBoard draft={draft} preview={d.preview} complete={!!result} />
+        <CreationBoard
+          key={
+            result
+              ? 'saved'
+              : draft.awaitingApproval
+                ? 'approve' + draft.rounds.length
+                : 'writing'
+          }
+          waiting={!!d.requestStarted}
+          refreshing={refreshing}
+          disabled={!!d.busy || !d.hasKey || !!refreshing}
+          onRefresh={result || draft.awaitingApproval ? regenerate : undefined}
+          draft={draft}
+          preview={d.preview}
+          complete={!!result}
+        />
       )}
     </section>
   );

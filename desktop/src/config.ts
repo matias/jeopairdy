@@ -10,6 +10,8 @@ export type Draft = {
   feedback: string;
   sample?: Grid;
   reviewFirst?: boolean;
+  reviewSecond?: boolean;
+  reviewStart?: number;
   awaitingApproval?: boolean;
   previousBoard?: Grid;
   variety?: { avoid: string[]; angle: string };

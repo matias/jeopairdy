@@ -33,6 +33,7 @@ import {
   writeGrid,
   gemini,
   replace,
+  refreshClue,
   avoidList,
   answerKeys,
   angles,
@@ -96,6 +97,7 @@ async function start() {
         change: (action: string) => void;
       }
     | undefined;
+  let requestStarted: number | undefined;
   let preview: Draft['pending'],
     tokens = 0,
     generating = false;
@@ -213,6 +215,7 @@ async function start() {
       draft: s ? empty() : draft,
       busy,
       preview,
+      requestStarted,
       tokens,
       generating,
       generationId: control?.id,
@@ -462,7 +465,9 @@ async function start() {
       draft = data;
       db.put('draft', draft);
     } else if (
-      ['sample', 'generate', 'skip', 'test', 'replace'].includes(action) &&
+      ['sample', 'generate', 'skip', 'test', 'replace', 'refreshClue'].includes(
+        action,
+      ) &&
       !busy
     ) {
       const apiKey = key();
@@ -477,7 +482,7 @@ async function start() {
           ? draft
           : undefined;
       generating = action === 'generate' || action === 'skip';
-      if (generating) data.reviewFirst = true;
+      if (generating) data.reviewFirst = data.reviewSecond = true;
       if (continuing || action === 'replace') {
         const history = db.get<string[][]>('recentBoards', []);
         const last =
@@ -536,6 +541,7 @@ async function start() {
         (event, detail) => {
           record(event, detail);
           if (event === 'model.response') {
+            requestStarted = undefined;
             tokens +=
               Number(
                 (detail?.usage as { totalTokenCount?: number })
@@ -544,6 +550,7 @@ async function start() {
             push();
           }
           if (event === 'model.request') {
+            requestStarted = Date.now();
             busy =
               stage +
               ' · ' +
@@ -577,6 +584,7 @@ async function start() {
       const checkpoint = (step: string) => {
         if (step)
           record('stage', { step, draft: continuing ? draft : undefined });
+        requestStarted = undefined;
         preview = undefined;
         stage = step;
         busy = step;
@@ -589,6 +597,30 @@ async function start() {
           checkpoint('Testing models');
           await ask('Return {"ok":true}');
           await ask('Return {"ok":true}', true);
+        } else if (action === 'refreshClue') {
+          const saved = library.find((g) => g.id === data.gameId);
+          if (data.gameId ? !saved : !draft.awaitingApproval)
+            throw Error('Game is no longer available.');
+          const input: Draft = saved ? data.completed : draft;
+          tokens = input.spentTokens ?? 0;
+          const updated = await refreshClue(
+            input,
+            data.round,
+            data.index,
+            ask,
+            checkpoint,
+            settings.search,
+          );
+          updated.spentTokens = tokens;
+          if (saved) {
+            saveGame(
+              { ...compile(updated), createdAt: saved.createdAt },
+              saved.id,
+            );
+            db.put('report:' + saved.id, updated.notes);
+          } else draft = updated;
+          record('refreshed', { updated });
+          return updated;
         } else if (action === 'replace') {
           checkpoint('Regenerating clue');
           const g: GameConfig = data.game,
@@ -640,6 +672,7 @@ async function start() {
             const completed = draft;
             draft = empty();
             return {
+              gameId: game.id,
               completed,
               tokens,
               notes: db.get('report:' + game.id, []),
