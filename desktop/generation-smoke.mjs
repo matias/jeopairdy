@@ -33,7 +33,8 @@ try {
       );
       if (
         !url.includes(reviewer ? 'gemini-helium:' : 'gemini-4-hydrogen:') ||
-        generationConfig.thinkingConfig.thinkingLevel !== 'LOW'
+        generationConfig.thinkingConfig.thinkingLevel !==
+          (reviewer ? 'MINIMAL' : 'MEDIUM')
       )
         throw Error('Wrong model settings');
       const payload = (text) => ({
@@ -66,7 +67,7 @@ try {
           replacements: [0, 12].map((index) => ({
             index,
             clue: 'Revision ' + index,
-            answer: 'Changed ' + index,
+            answer: 'Changed ' + n + ' ' + index,
           })),
         };
       else if (prompt.includes('Create five distinct Final'))
@@ -74,13 +75,18 @@ try {
           candidates: Array(5).fill({
             category: 'Geography',
             clue: 'The imaginary line',
-            answer: 'Ecuador',
+            answer: 'Exampleland',
           }),
         };
       else if (prompt.startsWith('Choose the best')) result = { index: 1 };
       else {
         if (!url.endsWith(':streamGenerateContent?alt=sse'))
           throw Error('Expected streaming');
+        if (
+          !prompt.includes('avoidPastAnswers') ||
+          !prompt.includes('milky way')
+        )
+          throw Error('missing library history');
         n++;
         if (n === 3 && !prompt.includes('Response 2-0-1'))
           throw Error('Missing previous board');
@@ -125,6 +131,10 @@ try {
   const click = (name) =>
     h.getByRole('button', { name: new RegExp('^' + name + '$', 'i') }).click();
   await click('Settings');
+  assert.equal(await h.getByLabel('Generation thinking').inputValue(), 'LOW');
+  assert.equal(await h.getByLabel('Review thinking').inputValue(), 'LOW');
+  await h.getByLabel('Generation thinking').selectOption('MEDIUM');
+  await h.getByLabel('Review thinking').selectOption('MINIMAL');
   await h.locator('[name=key]').fill('mock');
   await click('Save settings');
   await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
@@ -171,7 +181,7 @@ try {
   await click('Double Jeopairdy');
   assert.equal(await h.locator('.creation .checked').count(), 30);
   await click('Final Jeopairdy');
-  await h.getByText('Ecuador', { exact: true }).waitFor();
+  await h.getByText('Exampleland', { exact: true }).waitFor();
   await click('First Round');
   await click('Saved Games');
   await h.getByText('Practice', { exact: true }).first().waitFor();
@@ -210,7 +220,7 @@ try {
   await h.getByText('Response 3-0-1', { exact: true }).waitFor();
   assert.equal(await app.evaluate(() => !!global.unexpectedRequest), false);
   console.log(
-    'Cancel, checkpoint recovery, pause, resume, streaming, low thinking, batch rewrite, warning, tabs and saved game passed',
+    'Cancel, checkpoint recovery, pause, resume, streaming, separate thinking levels, answer history, batch rewrite, warning, tabs and saved game passed',
   );
 } finally {
   await app.close();

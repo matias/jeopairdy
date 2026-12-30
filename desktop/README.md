@@ -48,7 +48,11 @@ In Create, enter topics and audience, preview categories, provide feedback and r
 
 **Pause** lets the active call finish and waits before the next request. If that was the last call, the game saves normally. **Resume** continues the same run. **Cancel** stops immediately and keeps your inputs and completed stages. Gemini may still bill for requests already sent. Use **Resume generation** to restart from a saved stage, or **Clear draft** to start over.
 
-Hydrogen writes and Helium reviews, both on low thinking. The first launch replaces saved Neon IDs with Helium. A normal game uses 10–16 requests, excluding previews, host-requested revisions, manual changes and retries. Each first-round regeneration adds 3–5 calls. Review allows one batch of fixes per round and one recheck of those changes.
+Hydrogen writes and Helium reviews by default. In **Settings**, set **Generation thinking** for writing, samples and replacements, and **Review thinking** for solving, auditing and selecting Final. Both start at Low. Helium supports Minimal through Extra high, Hydrogen and Neon support Low through Extra high, and other model IDs use the API default. Higher levels can cost more and take longer. Change the audience and feedback to control difficulty.
+
+**Avoid recent answers** is on by default. The writer receives up to 120 normalized answer names from the five most recent library entries, six first-round drafts and the board being revised. Exact matches enter the regular batch review. Aliases and similar facts can still slip through. Disable this for narrowly themed games where repeating answers is intentional. Saving with it off clears the rolling draft history. Existing library entries, active drafts and logs are retained.
+
+The first launch replaces saved Neon IDs with Helium. A normal game uses 10–16 requests, excluding previews, host-requested revisions, manual changes and retries. Each first-round regeneration adds 3–5 calls. Review allows one batch of fixes per round and one recheck of those changes.
 
 Resume an interrupted draft or skip a failed review with a warning. The library editor can change titles, categories, clues and responses or request individual replacements. Exported JSON includes the solutions. Import expects a GameConfig with two six-category boards, five complete pairs per category in ascending value order, and a complete Final.
 

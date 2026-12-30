@@ -365,3 +365,57 @@ test('early Final review requires all finalists, locks edits and reveals nothing
   assert.equal(submit(s, b, 'late', 10), false);
   assert.equal(phoneState(s, a).response, 'revised');
 });
+
+test('recent answers prioritize frequent solutions and bound prompt size', async () => {
+  const { avoidList } = await import('./generate');
+  const names = avoidList([
+    ['Paris', 'Who is Taylor Swift?', 'What is a platypus?', '2'],
+    ['Taylor Swift', 'What is the Platypus?'],
+    Array.from({ length: 150 }, (_, i) => 'City ' + i),
+  ]);
+  assert.equal(names.length, 120);
+  assert.deepEqual(names.slice(0, 3), ['taylor swift', 'platypus', 'paris']);
+  assert.ok(!names.includes('2'));
+});
+test('a repeated answer triggers one batch repair even when the model misses it', async () => {
+  const d = empty();
+  d.reviewFirst = true;
+  d.variety = { angle: 'Test', avoid: ['milky way'] };
+  let fixes = 0;
+  await generate(
+    d,
+    async (prompt) => {
+      if (prompt.startsWith('Solve each'))
+        return {
+          solutions: Array.from({ length: 30 }, (_, index) => ({ index })),
+        };
+      if (prompt.startsWith('Independent trivia')) return { issues: [] };
+      if (prompt.includes('Write a replacement')) {
+        fixes++;
+        assert.match(prompt, /recently used answer/);
+        return {
+          replacements: [
+            {
+              index: 2,
+              answer: 'What is Andromeda?',
+              clue: 'A nearby spiral galaxy',
+            },
+          ],
+        };
+      }
+      return example().jeopardy;
+    },
+    () => {},
+    false,
+  );
+  assert.equal(fixes, 1);
+  assert.equal(d.rounds[0][0].clues[2].answer, 'What is Andromeda?');
+});
+test('thinking settings have model-specific options and safe defaults', async () => {
+  const { thinkingLevel } = await import('./thinking');
+  assert.equal(thinkingLevel('gemini-helium'), 'LOW');
+  assert.equal(thinkingLevel('gemini-4-hydrogen', 'MEDIUM'), 'MEDIUM');
+  assert.throws(() => thinkingLevel('gemini-4-hydrogen', 'MINIMAL'));
+  assert.equal(thinkingLevel('gemini-helium', 'MINIMAL'), 'MINIMAL');
+  assert.equal(thinkingLevel('custom'), undefined);
+});

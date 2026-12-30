@@ -11,6 +11,7 @@ export type Draft = {
   reviewFirst?: boolean;
   awaitingApproval?: boolean;
   previousBoard?: Grid;
+  variety?: { avoid: string[]; angle: string };
   spentTokens?: number;
   rounds: Grid[];
   final?: Final;

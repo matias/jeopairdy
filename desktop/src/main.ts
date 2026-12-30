@@ -1,3 +1,4 @@
+import { thinkingLevel, type ThinkingSettings } from './thinking';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -24,9 +25,18 @@ import {
   empty,
   example,
   type Draft,
+  type Grid,
   allPairs,
 } from './config';
-import { generate, writeGrid, gemini, replace } from './generate';
+import {
+  generate,
+  writeGrid,
+  gemini,
+  replace,
+  avoidList,
+  answerKeys,
+  angles,
+} from './generate';
 import type { GameConfig } from '../../shared/types';
 app.setName('Jeopairdy');
 app.setPath(
@@ -53,7 +63,15 @@ async function start() {
   logs.enabled = db.get('logging', true);
   let library = db.get<GameConfig[]>('library', [example()]);
   db.put('library', library);
-  let settings = db.get('settings', {
+  let settings = db.get<
+    ThinkingSettings & {
+      model: string;
+      review: string;
+      seconds: number;
+      search: boolean;
+      avoidRepeats?: boolean;
+    }
+  >('settings', {
     seconds: 10,
     model: 'gemini-4-hydrogen',
     review: 'gemini-helium',
@@ -86,6 +104,20 @@ async function start() {
     qr = '',
     url = '',
     saved = db.get<State | null>('live', null);
+  function rememberBoard(board: Grid) {
+    const answers = answerKeys(
+      board.flatMap((c) => c.clues.map((p) => p.answer)),
+    );
+    const history = db.get<string[][]>('recentBoards', []);
+    if (answers.length && answers.join('\n') !== history[0]?.join('\n'))
+      db.put('recentBoards', [answers, ...history].slice(0, 6));
+  }
+  if (
+    settings.avoidRepeats !== false &&
+    draft.awaitingApproval &&
+    draft.rounds[0]
+  )
+    rememberBoard(draft.rounds[0]);
   const room = new Room(__dirname, undefined, (persist) => {
     if (persist && room.state) {
       saved = room.state;
@@ -370,6 +402,11 @@ async function start() {
         data.seconds > 120
       )
         throw Error('Use 1–120 seconds.');
+      const generationThinking = thinkingLevel(
+        data.model,
+        data.generationThinking,
+      );
+      const reviewThinking = thinkingLevel(data.review, data.reviewThinking);
       if (data.key) {
         if (!safeStorage.isEncryptionAvailable())
           throw Error('Keychain unavailable');
@@ -380,10 +417,14 @@ async function start() {
       }
       settings = {
         seconds: data.seconds,
+        generationThinking,
+        reviewThinking,
+        avoidRepeats: data.avoidRepeats !== false,
         model: data.model.trim(),
         review: data.review.trim(),
         search: data.search,
       };
+      if (!settings.avoidRepeats) db.put('recentBoards', []);
       logs.enabled = data.logging !== false;
       db.put('logging', logs.enabled);
       db.put('settings', settings);
@@ -437,6 +478,28 @@ async function start() {
           : undefined;
       generating = action === 'generate' || action === 'skip';
       if (generating) data.reviewFirst = true;
+      if (continuing || action === 'replace') {
+        const history = db.get<string[][]>('recentBoards', []);
+        const last =
+          data.previousBoard?.flatMap((c: Grid[number]) =>
+            c.clues.map((p) => p.answer),
+          ) ?? [];
+        const recent =
+          settings.avoidRepeats === false
+            ? []
+            : avoidList([
+                last,
+                ...history,
+                ...library
+                  .slice(0, 5)
+                  .map((g) => allPairs(g).map((p) => p.answer)),
+              ]);
+        const priorAngle = db.get('lastAngle', '');
+        const choices = angles.filter((x) => x !== priorAngle);
+        const angle = choices[Math.floor(Math.random() * choices.length)];
+        db.put('lastAngle', angle);
+        data.variety = { avoid: recent, angle };
+      }
       tokens = generating ? (data.spentTokens ?? 0) : 0;
       record('start', {
         pipeline: 3,
@@ -481,11 +544,20 @@ async function start() {
             push();
           }
           if (event === 'model.request') {
-            busy = stage + ' · ' + detail?.model + ' · request ' + detail?.call;
+            busy =
+              stage +
+              ' · ' +
+              detail?.model +
+              (detail?.level
+                ? ' · ' + String(detail.level).toLowerCase()
+                : '') +
+              ' · request ' +
+              detail?.call;
             push();
           }
         },
         abort.signal,
+        settings,
       );
       const ask: typeof request = async (...args) => {
         if (control?.state === 'pausing') {
@@ -522,7 +594,7 @@ async function start() {
           const g: GameConfig = data.game,
             p = allPairs(g)[data.index];
           const revised = await replace(
-            { ...empty(), ...g.metadata },
+            { ...empty(), ...g.metadata, variety: data.variety },
             {
               ...p,
               index: data.index,
@@ -555,6 +627,8 @@ async function start() {
               },
             );
             if (draft.awaitingApproval) {
+              if (settings.avoidRepeats !== false)
+                rememberBoard(draft.rounds[0]);
               record('approval', { draft });
               return { awaitingApproval: true };
             }

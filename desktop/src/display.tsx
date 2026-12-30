@@ -1,3 +1,4 @@
+import { thinkingLevels, type ThinkingSettings } from './thinking';
 import { CreationBoard } from './CreationBoard';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -33,7 +34,13 @@ type Data = {
   generating: boolean;
   generationId?: string;
   generationState?: 'running' | 'pausing' | 'paused' | 'cancelling';
-  settings: { seconds: number; model: string; review: string; search: boolean };
+  settings: ThinkingSettings & {
+    avoidRepeats?: boolean;
+    seconds: number;
+    model: string;
+    review: string;
+    search: boolean;
+  };
   hasKey: boolean;
   logging: boolean;
   logError: boolean;
@@ -404,6 +411,51 @@ function App() {
     </main>
   );
 }
+function ModelSetting({
+  role,
+  model,
+  thinking,
+}: {
+  role: 'Generation' | 'Review';
+  model: string;
+  thinking?: string;
+}) {
+  const [id, setId] = useState(model);
+  const [level, setLevel] = useState(thinking ?? 'LOW');
+  const levels = thinkingLevels(id);
+  return (
+    <div className="model-row">
+      <label>
+        {role} model
+        <input
+          name={role === 'Generation' ? 'model' : 'review'}
+          required
+          value={id}
+          onChange={(e) => setId(e.target.value)}
+        />
+      </label>
+      <label>
+        {role} thinking
+        <select
+          name={role === 'Generation' ? 'generationThinking' : 'reviewThinking'}
+          value={levels.includes(level) ? level : 'LOW'}
+          disabled={!levels.length}
+          onChange={(e) => setLevel(e.target.value)}
+        >
+          {levels.length ? (
+            levels.map((x) => (
+              <option key={x} value={x}>
+                {x === 'XHIGH' ? 'Extra high' : x[0] + x.slice(1).toLowerCase()}
+              </option>
+            ))
+          ) : (
+            <option value="LOW">Model default</option>
+          )}
+        </select>
+      </label>
+    </div>
+  );
+}
 function Settings({ d }: { d: Data }) {
   const [msg, set] = useState('');
   return (
@@ -418,6 +470,7 @@ function Settings({ d }: { d: Data }) {
             ...x,
             seconds: Number(x.seconds),
             search: !!x.search,
+            avoidRepeats: !!x.avoidRepeats,
             logging: !!x.logging,
           });
           (form.elements.namedItem('key') as HTMLInputElement).value = '';
@@ -444,15 +497,29 @@ function Settings({ d }: { d: Data }) {
             placeholder={d.hasKey ? 'Saved · leave blank to keep' : 'Enter key'}
           />
         </label>
+        <ModelSetting
+          role="Generation"
+          model={d.settings.model}
+          thinking={d.settings.generationThinking}
+        />
+        <ModelSetting
+          role="Review"
+          model={d.settings.review}
+          thinking={d.settings.reviewThinking}
+        />
+        <p>Higher thinking levels can increase generation time and cost.</p>
         <label>
-          Generation model
-          <input name="model" required defaultValue={d.settings.model} />
+          <input
+            type="checkbox"
+            name="avoidRepeats"
+            defaultChecked={d.settings.avoidRepeats !== false}
+          />{' '}
+          Avoid recent answers
         </label>
-        <label>
-          Review model
-          <input name="review" required defaultValue={d.settings.review} />
-          <small>Hydrogen and Helium use low thinking.</small>
-        </label>
+        <p>
+          Send up to 120 answer names from recent games and first-round drafts
+          to Gemini. Turning this off clears the draft answer history.
+        </p>
         <label>
           <input
             name="search"

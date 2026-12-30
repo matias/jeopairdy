@@ -724,3 +724,18 @@ body:has(.host) {
 .host .approval + .draft-actions + .round-tabs {
   min-height: 34px;
 }
+.host .settings .model-row {
+  display: grid;
+  grid-template-columns: 1fr 185px;
+  gap: 14px;
+}
+.host .model-row select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.host .settings form p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: -6px 0 14px;
+}
