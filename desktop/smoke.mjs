@@ -29,7 +29,7 @@ try {
   });
   h.setDefaultTimeout(6000);
   h.on('pageerror', (e) => console.error(e.message));
-  await h.getByText('Host Game').waitFor();
+  await h.getByText('Saved Games').waitFor();
   await click(h, 'Settings');
   await h.locator('[name=seconds]').fill('3');
   await click(h, 'Save settings');

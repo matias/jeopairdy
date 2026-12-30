@@ -24,13 +24,15 @@ The TV page is local to the host Mac. Chrome mirrors the tab to the TV. Casting 
 
 Run `node cast-smoke.mjs` from the desktop directory after packaging for an isolated Chrome test. This exercises the local TV page without a physical Cast device.
 
+Run `node --import tsx host-check.mjs` from the desktop directory after building to check host layouts in Chrome. The script prints a temporary screenshot directory and uses synthetic game data.
+
 ## Hosting a game
 
 1. Connect the Mac and phones to the same trusted Wi-Fi. Allow local network access and incoming connections when macOS asks. Guest networks with device isolation will block the phones.
 2. In Library choose **Load Game**, then **Open TV display**. On one screen, this opens a separate resizable **Jeopairdy — TV Display** window. Choose **Show TV window** to bring it back. Share only that window if your casting software supports it. Mirroring the whole screen exposes private answers. With an extended display, the TV window opens full screen there. If you connect a second monitor later, choose **Move display**. If the QR code uses a VPN address, choose the Wi-Fi address from the lobby menu.
 3. Players scan, enter unique names, and keep their browser foregrounded. Start with up to ten players. Select a clue and read it aloud. Choose **Unlock buzzers**. If a phone is missing, retry or explicitly proceed.
 4. The TV shows scores on the board. During a regular clue, the host keeps the countdown and queue private. The red button means go. A press before opening locks that phone out for 250 ms from its latest early press. Release and tap again after it expires. A held touch cannot win. The first turn is fixed after a brief network allowance. Everyone else can buzz once until the shared clock runs out, including while somebody answers.
-5. Judge each spoken response. Incorrect subtracts the clue value and calls the next player, or waits if time remains. Correct ends the clue. Returning to the board is a separate action. Use the signed score adjustment field to correct a score.
+5. Judge each spoken response. Incorrect subtracts the clue value and calls the next player, or waits if time remains. Correct ends the clue. Returning to the board is a separate action. On the board or after reveal, expand **Adjust** beside the player and apply a signed score correction.
 6. Advance through both boards. Positive scores qualify for Final. Check wagers before showing the clue, then start the 60-second timer. Review responses and wagers in ascending score order.
 7. **Save & exit** leaves a resumable session. Reopen the app and choose **Resume session**. If a phone does not reconnect, use **Reconnect** under its score and let only that player scan the private QR code. Starting a fresh game replaces the one saved session.
 
@@ -40,7 +42,7 @@ The original sound cues play from this checkout’s `public/jeopardy` folder. If
 
 In Settings save a personal Gemini API key and test both model IDs. Generation and review use the Gemini API and can incur charges. The models are editable because access varies. Optional Google Search grounding can incur extra costs. Supplied source text is sent to Google. Never put secrets in source material.
 
-After **Import JSON**, the game appears first in **Saved Games**. **Reuse topics** copies its topics and difficulty into a fresh, editable draft. It does not send anything to Gemini until you request a preview or generation.
+After **Import JSON**, the game appears first in **Saved Games**. Search by topic, difficulty or category. Expand a prompt to read it in full and see the categories. **Edit** includes a category jump menu. The three-dot menu holds **Export**, **Delete** and **Reuse topics**. **Reuse topics** copies its topics and difficulty into a fresh, editable draft. It does not send anything to Gemini until you request a preview or generation.
 
 In Create, enter topics and audience, preview categories, provide feedback and revise the sample as desired. **Generate & review** shows both boards and Final in tabs. The host sees solutions as clues arrive. Keep that window private. A checkmark means the review passed, a warning means the issue remains, and skipped reviews are labeled. The status bar counts reported tokens for completed calls in this attempt. Open the review summary for details. Use **Saved Games** to edit or play.
 

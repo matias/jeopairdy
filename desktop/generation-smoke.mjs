@@ -11,7 +11,7 @@ const app = await _electron.launch({
 try {
   const h = await app.firstWindow();
   h.setDefaultTimeout(7000);
-  await h.getByText('Host Game').waitFor();
+  await h.getByText('Saved Games').waitFor();
   await app.evaluate(({ safeStorage }) => {
     safeStorage.isEncryptionAvailable = () => true;
     safeStorage.encryptString = () => Buffer.from('mock');

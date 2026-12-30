@@ -5,6 +5,8 @@ import type { State } from './game';
 import type { GameConfig } from '../../shared/types';
 import { empty, allPairs, type Draft } from './config';
 import './style.css';
+import './host.css';
+import { GameTopics, Icon, matchesGame } from './HostTools';
 import { JeopardyTitle } from '../../components/JeopardyTitle';
 import { RoundHeading, PublicClue, useGameSound } from './presentation';
 type Data = {
@@ -50,6 +52,7 @@ const money = (n: number) =>
     maximumFractionDigits: 0,
   });
 function App() {
+  const [query, search] = useState('');
   const socket = React.useRef<WebSocket>();
   const [data, set] = useState<Data>(),
     [error, fail] = useState(''),
@@ -97,7 +100,7 @@ function App() {
       </main>
     ) : null;
   return (
-    <main className={tv ? 'tv' : ''}>
+    <main className={tv ? 'tv' : 'host'}>
       {chromeTV && data.s && !data.sound && (
         <button
           className="enable-sound"
@@ -112,26 +115,30 @@ function App() {
         </aside>
       )}
       {!tv && (
-        <header>
+        <header className="topbar">
           <div className="grow">
             <JeopardyTitle />
           </div>
           {data.s ? (
             <>
               <button onClick={() => run('tv')}>
+                <Icon name="tv" />
                 {data.tvOpen
                   ? data.external
                     ? 'Move display'
                     : 'Show TV window'
                   : 'Open TV display'}
               </button>
-              <button onClick={() => run('chromeTV')}>Open TV in Chrome</button>
+              <button onClick={() => run('chromeTV')}>
+                <Icon name="chrome" />
+                Open TV in Chrome
+              </button>
               <button onClick={() => run('home')}>
                 {data.s.phase === 'finished' ? 'Home' : 'Save & exit'}
               </button>
             </>
           ) : (
-            ['library', 'create', 'settings'].map((x) => (
+            (['library', 'create', 'settings'] as const).map((x) => (
               <button
                 key={x}
                 className={page === x ? 'active' : ''}
@@ -141,6 +148,7 @@ function App() {
                   show(undefined);
                 }}
               >
+                <Icon name={x} />
                 {x}
               </button>
             ))
@@ -203,24 +211,39 @@ function App() {
         <Creator
           d={data}
           done={(notes) => {
+            search('');
             go('library');
             show(notes);
           }}
         />
       ) : (
         <>
-          <section className="hero">
-            <h1>Host Game</h1>
+          <div className="toolbar row">
+            <h1>Saved Games</h1>
+            <label className="search">
+              <Icon name="search" />
+              <input
+                aria-label="Search games"
+                type="search"
+                placeholder="Search games"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
             <button className="primary" onClick={() => go('create')}>
+              <Icon name="create" />
               Create Game
             </button>{' '}
-            <button onClick={() => run('import')}>Import JSON</button>{' '}
+            <button onClick={() => run('import')}>
+              <Icon name="import" />
+              Import JSON
+            </button>{' '}
             {data.saved && (
               <button className="gold" onClick={() => run('resume')}>
                 Resume session
               </button>
             )}
-          </section>
+          </div>
           {report && (
             <section>
               <strong>
@@ -235,72 +258,120 @@ function App() {
               </details>
             </section>
           )}
-          <h2>Saved Games</h2>
-          {data.library.map((g) => (
-            <section key={g.id} className="saved-game">
-              <div className="grow">
-                <small>
-                  {new Date(g.createdAt).toLocaleDateString()} · Difficulty:{' '}
-                  {g.metadata?.difficulty}
-                </small>
-                <div className="topics">
-                  <b>Topics / Prompt</b>
-                  <p>{g.metadata?.topics}</p>
-                </div>
-              </div>
-              <div className="row">
-                <button
-                  disabled={
-                    !!data.busy ||
-                    !g.metadata?.topics ||
-                    g.metadata.topics === 'Imported game'
-                  }
-                  onClick={async () => {
-                    if (!g.metadata) return;
-                    const draft = empty();
-                    if (
-                      JSON.stringify(data.draft) !== JSON.stringify(draft) &&
-                      !confirm(
-                        'Replace your current Create Game draft with these topics and difficulty?',
+          {!data.library.length ? (
+            <p>No saved games. Create a game or import JSON.</p>
+          ) : !data.library.some((g) => matchesGame(g, query)) ? (
+            <p>
+              No matching games.{' '}
+              <button onClick={() => search('')}>Clear search</button>
+            </p>
+          ) : (
+            <div className="columns">
+              <span>Topics / Prompt</span>
+              <span>Difficulty</span>
+              <span>Created</span>
+              <span>Actions</span>
+            </div>
+          )}
+          {data.library
+            .filter((g) => matchesGame(g, query))
+            .map((g) => (
+              <section key={g.id} className="saved-game">
+                <GameTopics game={g} />
+                <span className="difficulty">{g.metadata?.difficulty}</span>
+                <time dateTime={g.createdAt}>
+                  {new Date(g.createdAt).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </time>
+                <div className="row">
+                  <button onClick={() => edit(g)}>Edit</button>
+                  <details
+                    className="actions"
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget))
+                        e.currentTarget.open = false;
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') e.currentTarget.open = false;
+                    }}
+                  >
+                    <summary aria-label="More actions">
+                      <svg
+                        width="18"
+                        height="16"
+                        viewBox="0 0 18 16"
+                        fill="currentColor"
+                      >
+                        {[3, 9, 15].map((cx) => (
+                          <circle key={cx} cx={cx} cy="8" r="1.6" />
+                        ))}
+                      </svg>
+                    </summary>
+                    <div
+                      onClick={(e) => {
+                        e.currentTarget.closest('details')!.open = false;
+                      }}
+                    >
+                      <button
+                        disabled={
+                          !!data.busy ||
+                          !g.metadata?.topics ||
+                          g.metadata.topics === 'Imported game'
+                        }
+                        onClick={async () => {
+                          if (!g.metadata) return;
+                          const draft = empty();
+                          if (
+                            JSON.stringify(data.draft) !==
+                              JSON.stringify(draft) &&
+                            !confirm(
+                              'Replace your current Create Game draft with these topics and difficulty?',
+                            )
+                          )
+                            return;
+                          await run('draft', {
+                            ...draft,
+                            topics: g.metadata.topics,
+                            difficulty: g.metadata.difficulty,
+                          });
+                          go('create');
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        Reuse topics
+                      </button>
+                      <button onClick={() => run('export', g.id)}>
+                        Export
+                      </button>
+                      <button
+                        onClick={() =>
+                          confirm('Delete this game?') && run('delete', g.id)
+                        }
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </details>{' '}
+                  <button
+                    className="primary"
+                    disabled={!!data.busy}
+                    onClick={() => {
+                      if (
+                        !data.saved ||
+                        confirm('Replace the saved session with a new game?')
                       )
-                    )
-                      return;
-                    await run('draft', {
-                      ...draft,
-                      topics: g.metadata.topics,
-                      difficulty: g.metadata.difficulty,
-                    });
-                    go('create');
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  Reuse topics
-                </button>
-                <button onClick={() => edit(g)}>Edit</button>
-                <button onClick={() => run('export', g.id)}>Export</button>
-                <button
-                  onClick={() =>
-                    confirm('Delete this game?') && run('delete', g.id)
-                  }
-                >
-                  Delete
-                </button>
-                <button
-                  className="primary"
-                  disabled={!!data.busy}
-                  onClick={() => {
-                    if (
-                      !data.saved ||
-                      confirm('Replace the saved session with a new game?')
-                    )
-                      run('play', g.id);
-                  }}
-                >
-                  Load Game
-                </button>
-              </div>
-            </section>
-          ))}
+                        run('play', g.id);
+                    }}
+                  >
+                    <Icon name="load" />
+                    Load Game
+                  </button>
+                </div>
+              </section>
+            ))}
         </>
       )}
     </main>
@@ -309,7 +380,7 @@ function App() {
 function Settings({ d }: { d: Data }) {
   const [msg, set] = useState('');
   return (
-    <section>
+    <section className="settings">
       <h1>Settings</h1>
       <form
         onSubmit={async (e) => {
@@ -416,7 +487,11 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
     if (result?.completed) finish(result);
   }
   return (
-    <section>
+    <section
+      className={
+        'creator ' + (!result && !locked && !d.generating ? 'draft' : '')
+      }
+    >
       {cancelled && (
         <p role="status">
           Generation cancelled. Your last saved draft is available.
@@ -453,29 +528,42 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
                     ][i]
                   }
                   <textarea
-                    rows={k === 'topics' ? 5 : 2}
+                    rows={k === 'topics' ? 4 : 2}
                     value={draft[k]}
                     onChange={(e) => save({ ...draft, [k]: e.target.value })}
                   />
                 </label>
               ),
             )}
-            <button
-              disabled={!draft.topics.trim() || !d.hasKey}
-              onClick={() => generate('sample')}
-            >
-              {draft.sample ? 'Revise sample' : 'Preview categories'}
-            </button>
           </fieldset>
-          {draft.sample?.map((c) => (
-            <p key={c.name}>
-              <b>{c.name}</b> · {c.clues[0].clue} <em>{c.clues[0].answer}</em>
-            </p>
-          ))}
+          <div className="samples">
+            <div className="row">
+              <h2 className="grow">Category preview</h2>{' '}
+              <button
+                disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
+                onClick={() => generate('sample')}
+              >
+                {draft.sample ? 'Revise sample' : 'Preview categories'}
+              </button>
+            </div>
+            {draft.sample?.map((c, i) => (
+              <article key={i}>
+                <b>{c.name}</b>
+                <p>{c.clues[0].clue}</p>
+                <em>{c.clues[0].answer}</em>
+              </article>
+            )) ?? (
+              <p>
+                {d.busy
+                  ? 'Generating preview…'
+                  : 'Preview six categories with one sample clue each, or generate the full game.'}
+              </p>
+            )}
+          </div>
         </>
       )}
       {!result && !d.generating && (
-        <>
+        <div className="row draft-actions">
           <button
             className="primary"
             disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
@@ -494,7 +582,7 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
           >
             Clear draft
           </button>
-        </>
+        </div>
       )}
       {(result || d.generating || locked) && (
         <CreationBoard draft={draft} preview={d.preview} complete={!!result} />
@@ -514,7 +602,10 @@ function Editor({ g, done }: { g: GameConfig; done: () => void }) {
   return (
     <>
       <header className="sticky">
+        <h2>Edit Game</h2>
         <input
+          className="grow"
+          aria-label="Topics"
           value={game.metadata!.topics}
           onChange={(e) =>
             set({
@@ -523,6 +614,23 @@ function Editor({ g, done }: { g: GameConfig; done: () => void }) {
             })
           }
         />
+        <select
+          aria-label="Jump to category"
+          value=""
+          onChange={(e) =>
+            document.getElementById('edit-' + e.target.value)?.scrollIntoView()
+          }
+        >
+          <option disabled value="">
+            Jump to category
+          </option>
+          {cats.map((c, i) => (
+            <option key={i} value={i * 5}>
+              {i < 6 ? 'First' : 'Double'} · {c.name}
+            </option>
+          ))}
+          <option value="60">Final · {game.finalJeopardy.category}</option>
+        </select>
         <button onClick={done}>Cancel</button>
         <button
           className="primary"
@@ -547,7 +655,7 @@ function Editor({ g, done }: { g: GameConfig; done: () => void }) {
         const cat = cats[Math.floor(i / 5)],
           category = cat?.name ?? game.finalJeopardy.category;
         return (
-          <section key={i}>
+          <section key={i} id={'edit-' + i} className="edit-clue">
             {i % 5 === 0 && (
               <label>
                 {i === 60 ? 'Final' : i < 30 ? 'Round one' : 'Round two'}
@@ -569,6 +677,7 @@ function Editor({ g, done }: { g: GameConfig; done: () => void }) {
               </b>
               <textarea
                 className="grow"
+                aria-label="Clue"
                 value={p.clue}
                 onChange={(e) => {
                   p.clue = e.target.value;
@@ -576,6 +685,7 @@ function Editor({ g, done }: { g: GameConfig; done: () => void }) {
                 }}
               />
               <input
+                aria-label="Answer"
                 value={p.answer}
                 onChange={(e) => {
                   p.answer = e.target.value;
@@ -643,17 +753,34 @@ function Game({ s, d }: { s: State; d: Data }) {
   );
   const round = s.game[s.round],
     double = s.round === 'doubleJeopardy';
+  const Layout = tv ? React.Fragment : 'div';
   const scores = (
-    <div className="scores">
+    <div className={!tv && s.phase === 'lobby' ? 'scores joining' : 'scores'}>
+      {!tv && (
+        <h3>
+          Players <span>{s.players.length} / 10</span>
+        </h3>
+      )}
       {[...s.players]
         .sort((a, b) => b.score - a.score)
         .map((p) => (
           <div key={p.id} className={p.id === s.turn ? 'chosen' : ''}>
-            {p.id === s.control ? '★ ' : ''}
-            {p.name}
-            <strong className={p.score < 0 ? 'negative' : ''}>
-              {money(p.score)}
-            </strong>
+            {tv ? (
+              <>
+                {p.id === s.control ? '★ ' : ''}
+                {p.name}
+              </>
+            ) : (
+              <span className="player-name">
+                {p.name}
+                {p.id === s.control && <small> Picks next</small>}
+              </span>
+            )}
+            {(tv || s.phase !== 'lobby') && (
+              <strong className={p.score < 0 ? 'negative' : ''}>
+                {money(p.score)}
+              </strong>
+            )}
             {!tv && (
               <small>
                 {d.stats.find((a) => a.id === p.id)?.rtt ?? 'Offline'}
@@ -669,25 +796,31 @@ function Game({ s, d }: { s: State; d: Data }) {
               )}
             {s.phase === 'lobby' && btn('remove', 'Remove', p.id, '')}
             {!tv && ['board', 'reveal'].includes(s.phase) && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  cmd(
-                    'adjust',
-                    p.id,
-                    Number(new FormData(e.currentTarget).get('delta')),
-                  );
-                  e.currentTarget.reset();
-                }}
-              >
-                <input
-                  aria-label={'Adjust ' + p.name}
-                  type="number"
-                  name="delta"
-                  placeholder="± points"
-                />
-                <button>Apply</button>
-              </form>
+              <details className="adjust">
+                <summary aria-label={'Adjust score for ' + p.name}>
+                  Adjust
+                </summary>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    cmd(
+                      'adjust',
+                      p.id,
+                      Number(new FormData(e.currentTarget).get('delta')),
+                    );
+                    e.currentTarget.reset();
+                    e.currentTarget.closest('details')!.open = false;
+                  }}
+                >
+                  <input
+                    aria-label={'Adjust ' + p.name}
+                    type="number"
+                    name="delta"
+                    placeholder="± points"
+                  />
+                  <button>Apply</button>
+                </form>
+              </details>
             )}
           </div>
         ))}
@@ -704,224 +837,242 @@ function Game({ s, d }: { s: State; d: Data }) {
     <>
       {tv && <RoundHeading state={s} />}
       {tv && s.phase === 'board' && scores}
-      {!tv && !d.external && (
+      {!tv && !d.external && s.phase === 'lobby' && (
         <aside>
           Private controls · Share only the TV Display window. Mirroring the
           whole screen will reveal answers.
         </aside>
       )}
-      {s.phase === 'lobby' ? (
-        <section className="row">
-          <img width="310" src={d.qr} alt="Join code" />
-          <div className="grow">
-            <small>Players: {s.players.length} / 10</small>
-            <h1>Scan to join</h1>
-            <p>Connect to the same Wi-Fi as the host.</p>
-            {!tv && (
-              <>
-                <select
-                  aria-label="Network"
-                  value={new URL(d.url).hostname}
-                  onChange={(e) => run('ip', e.target.value)}
-                >
-                  {d.ips.map((ip) => (
-                    <option key={ip}>{ip}</option>
-                  ))}
-                </select>
-                <p>{d.url}</p>
-                {!d.ips.length && (
-                  <aside>Connect to Wi-Fi before hosting.</aside>
+      <Layout {...(tv ? {} : { className: 'live-layout' })}>
+        <Layout {...(tv ? {} : { className: 'play-area' })}>
+          {s.phase === 'lobby' ? (
+            <section className="row">
+              <img width="310" src={d.qr} alt="Join code" />
+              <div className="grow">
+                {tv && <small>Players: {s.players.length} / 10</small>}
+                <h1>Scan to join</h1>
+                <p>Connect to the same Wi-Fi as the host.</p>
+                {!tv && (
+                  <>
+                    <select
+                      aria-label="Network"
+                      value={new URL(d.url).hostname}
+                      onChange={(e) => run('ip', e.target.value)}
+                    >
+                      {d.ips.map((ip) => (
+                        <option key={ip}>{ip}</option>
+                      ))}
+                    </select>
+                    <p>{d.url}</p>
+                    {!d.ips.length && (
+                      <aside>Connect to Wi-Fi before hosting.</aside>
+                    )}
+                    {s.players.length > 0 && btn('start', 'Start game')}
+                  </>
                 )}
-                {s.players.length > 0 && btn('start', 'Start game')}
-              </>
-            )}
-          </div>
-        </section>
-      ) : s.phase === 'board' ? (
-        <>
-          {!tv && (
-            <div className="row">
-              <h2 className="grow">
-                {double ? 'Double Jeopairdy' : 'Jeopairdy'}
-              </h2>
-              <button
-                onClick={() => {
-                  if (
-                    round.categories.every((c) =>
-                      c.clues.every((x) => s.used.includes(x.id)),
-                    ) ||
-                    confirm('Skip all remaining clues?')
-                  )
-                    cmd(double ? 'final' : 'next');
-                }}
-              >
-                {double ? 'Start Final' : 'Next round'}
-              </button>
-              {!double && (
-                <button
-                  onClick={() => confirm('Skip to Final?') && cmd('final')}
-                >
-                  Skip to Final
-                </button>
-              )}
-            </div>
-          )}
-          <div className="board">
-            {round.categories.map((c) => (
-              <div key={c.id}>
-                <b>{c.name}</b>
-                {c.clues.map((q) => (
-                  <button
-                    key={q.id}
-                    disabled={tv || s.used.includes(q.id)}
-                    onClick={() => cmd('select', q.id)}
-                  >
-                    {s.used.includes(q.id) ? '' : money(q.value)}
-                  </button>
-                ))}
               </div>
-            ))}
-          </div>
-        </>
-      ) : s.clue ? (
-        <section className="stage">
-          <small>
-            {s.clue.category}
-            <span className="amount">{money(s.clue.value)}</span>
-          </small>
-          <h1>{s.clue.clue}</h1>
-          <h2 className="answer">{s.clue.answer}</h2>
-          {s.phase === 'read' && btn('unlock', 'Unlock buzzers')}
-          {s.phase === 'check' && 'Checking connections…'}
-          {s.phase === 'blocked' && (
+            </section>
+          ) : s.phase === 'board' ? (
             <>
-              <p>
-                Not ready ·{' '}
-                {s.players
-                  .filter((p) => !s.ready.includes(p.id))
-                  .map((p) => p.name)
-                  .join(', ')}
-              </p>
-              {btn('unlock', 'Retry')}
-              {btn('proceed', 'Proceed anyway', '', '')}
-            </>
-          )}
-          {s.phase === 'live' && (
-            <>
-              <h2 className={open ? 'signal' : ''}>
-                {open
-                  ? '● BUZZERS OPEN · ' + left + 's'
-                  : now < s.open
-                    ? 'Get ready'
-                    : 'Buzzers closed'}
-              </h2>
-              {s.turn && (
-                <>
-                  <h2>{player(s.turn)?.name} answers</h2>
-                  {btn('right', 'Correct', s.turn)}
-                  {btn('wrong', 'Incorrect', s.turn, 'bad')}
-                </>
-              )}
-              {!!queue.length && s.turn && (
-                <p>
-                  Up next · {queue.map((b) => player(b.id)?.name).join(' → ')}
-                </p>
-              )}
-            </>
-          )}
-          {s.phase === 'reveal' && btn('board', 'Back to board')}
-          {!tv && s.buzzes.length > 0 && (
-            <details>
-              <summary>Timing diagnostics · estimates from opening</summary>
-              {s.buzzes.map((b, i) => (
-                <p key={b.id}>
-                  {i + 1}. {player(b.id)?.name} · tap{' '}
-                  {Math.round(b.time - s.open)} ms · received{' '}
-                  {Math.round(b.received - s.open)} ms ·{' '}
-                  {b.result === undefined
-                    ? 'pending'
-                    : b.result
-                      ? 'correct'
-                      : 'incorrect'}
-                </p>
-              ))}
-            </details>
-          )}
-        </section>
-      ) : (
-        <section className="stage">
-          <small>{f.category}</small>
-          {s.phase === 'wagers' ? (
-            <>
-              <h1>Place your wagers</h1>
-              <p>Positive scores only</p>
               {!tv && (
-                <>
-                  <p>
-                    Waiting for{' '}
-                    {s.finalists
-                      .filter((id) => player(id)?.wager == null)
-                      .map((id) => player(id)?.name)
-                      .join(', ') || 'nobody'}
-                  </p>
+                <div className="row">
+                  <h2 className="grow">
+                    {double ? 'Double Jeopairdy' : 'Jeopairdy'}{' '}
+                    <span>
+                      {
+                        round.categories
+                          .flatMap((c) => c.clues)
+                          .filter((q) => !s.used.includes(q.id)).length
+                      }{' '}
+                      remaining
+                    </span>
+                  </h2>
                   <button
                     onClick={() => {
                       if (
-                        s.finalists.every((id) => player(id)?.wager != null) ||
-                        confirm('Use zero for missing wagers?')
+                        round.categories.every((c) =>
+                          c.clues.every((x) => s.used.includes(x.id)),
+                        ) ||
+                        confirm('Skip all remaining clues?')
                       )
-                        cmd('show');
+                        cmd(double ? 'final' : 'next');
                     }}
                   >
-                    Show final clue
+                    {double ? 'Start Final' : 'Next round'}
                   </button>
-                </>
+                  {!double && (
+                    <button
+                      onClick={() => confirm('Skip to Final?') && cmd('final')}
+                    >
+                      Skip to Final
+                    </button>
+                  )}
+                </div>
               )}
+              <div className="board">
+                {round.categories.map((c) => (
+                  <div key={c.id}>
+                    <b>{c.name}</b>
+                    {c.clues.map((q) => (
+                      <button
+                        key={q.id}
+                        disabled={tv || s.used.includes(q.id)}
+                        onClick={() => cmd('select', q.id)}
+                      >
+                        {s.used.includes(q.id) ? '' : money(q.value)}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </>
+          ) : s.clue ? (
+            <section className="stage">
+              <small>
+                {s.clue.category}
+                <span className="amount">{money(s.clue.value)}</span>
+              </small>
+              <h1>{s.clue.clue}</h1>
+              <h2 className="answer">{s.clue.answer}</h2>
+              <div className="ruling">
+                {s.phase === 'read' && btn('unlock', 'Unlock buzzers')}
+                {s.phase === 'check' && 'Checking connections…'}
+                {s.phase === 'blocked' && (
+                  <>
+                    <p>
+                      Not ready ·{' '}
+                      {s.players
+                        .filter((p) => !s.ready.includes(p.id))
+                        .map((p) => p.name)
+                        .join(', ')}
+                    </p>
+                    {btn('unlock', 'Retry')}
+                    {btn('proceed', 'Proceed anyway', '', '')}
+                  </>
+                )}
+                {s.phase === 'live' && (
+                  <>
+                    <h2 className={open ? 'signal' : ''}>
+                      {open
+                        ? '● BUZZERS OPEN · ' + left + 's'
+                        : now < s.open
+                          ? 'Get ready'
+                          : 'Buzzers closed'}
+                    </h2>
+                    {s.turn && (
+                      <>
+                        <h2>{player(s.turn)?.name} answers</h2>
+                        {btn('right', 'Correct', s.turn)}
+                        {btn('wrong', 'Incorrect', s.turn, 'bad')}
+                      </>
+                    )}
+                    {!!queue.length && s.turn && (
+                      <p>
+                        Up next ·{' '}
+                        {queue.map((b) => player(b.id)?.name).join(' → ')}
+                      </p>
+                    )}
+                  </>
+                )}
+                {s.phase === 'reveal' && btn('board', 'Back to board')}
+              </div>
+              {!tv && s.buzzes.length > 0 && (
+                <details>
+                  <summary>Timing diagnostics · estimates from opening</summary>
+                  {s.buzzes.map((b, i) => (
+                    <p key={b.id}>
+                      {i + 1}. {player(b.id)?.name} · tap{' '}
+                      {Math.round(b.time - s.open)} ms · received{' '}
+                      {Math.round(b.received - s.open)} ms ·{' '}
+                      {b.result === undefined
+                        ? 'pending'
+                        : b.result
+                          ? 'correct'
+                          : 'incorrect'}
+                    </p>
+                  ))}
+                </details>
+              )}
+            </section>
           ) : (
-            <>
-              <h1>{f.clue}</h1>
-              {(!tv || s.phase === 'finished') && (
-                <h2 className="answer">{f.answer}</h2>
-              )}
-            </>
-          )}
-          {s.phase === 'finalRead' && btn('timer', 'Start 60 seconds')}
-          {s.phase === 'write' && <h2>{left}s remaining</h2>}
-          {s.phase === 'review' && next && (
-            <>
-              <h2>
-                {next.name} {s.step >= 1 && (next.response || 'No answer')}{' '}
-                {s.step >= 2 && money(next.wager || 0)}
-              </h2>
-              {s.step < 2 ? (
-                btn(
-                  'uncover',
-                  s.step ? 'Reveal wager' : 'Reveal response',
-                  next.id,
-                )
+            <section className="stage">
+              <small>{f.category}</small>
+              {s.phase === 'wagers' ? (
+                <>
+                  <h1>Place your wagers</h1>
+                  <p>Positive scores only</p>
+                  {!tv && (
+                    <>
+                      <p>
+                        Waiting for{' '}
+                        {s.finalists
+                          .filter((id) => player(id)?.wager == null)
+                          .map((id) => player(id)?.name)
+                          .join(', ') || 'nobody'}
+                      </p>
+                      <button
+                        onClick={() => {
+                          if (
+                            s.finalists.every(
+                              (id) => player(id)?.wager != null,
+                            ) ||
+                            confirm('Use zero for missing wagers?')
+                          )
+                            cmd('show');
+                        }}
+                      >
+                        Show final clue
+                      </button>
+                    </>
+                  )}
+                </>
               ) : (
                 <>
-                  {btn('right', 'Correct', next.id)}
-                  {btn('wrong', 'Incorrect', next.id, 'bad')}
+                  <h1>{f.clue}</h1>
+                  {(!tv || s.phase === 'finished') && (
+                    <h2 className="answer">{f.answer}</h2>
+                  )}
                 </>
               )}
-            </>
+              {s.phase === 'finalRead' && btn('timer', 'Start 60 seconds')}
+              {s.phase === 'write' && <h2>{left}s remaining</h2>}
+              {s.phase === 'review' && next && (
+                <>
+                  <h2>
+                    {next.name} {s.step >= 1 && (next.response || 'No answer')}{' '}
+                    {s.step >= 2 && money(next.wager || 0)}
+                  </h2>
+                  {s.step < 2 ? (
+                    btn(
+                      'uncover',
+                      s.step ? 'Reveal wager' : 'Reveal response',
+                      next.id,
+                    )
+                  ) : (
+                    <>
+                      {btn('right', 'Correct', next.id)}
+                      {btn('wrong', 'Incorrect', next.id, 'bad')}
+                    </>
+                  )}
+                </>
+              )}
+              {s.phase === 'finished' && (
+                <>
+                  <h2>Final standings</h2>
+                  {s.history.map((r) => (
+                    <p key={r.id}>
+                      {player(r.id)?.name} · {r.response} ·{' '}
+                      {r.right ? '+' : '−'}
+                      {money(r.wager)}
+                    </p>
+                  ))}
+                </>
+              )}
+            </section>
           )}
-          {s.phase === 'finished' && (
-            <>
-              <h2>Final standings</h2>
-              {s.history.map((r) => (
-                <p key={r.id}>
-                  {player(r.id)?.name} · {r.response} · {r.right ? '+' : '−'}
-                  {money(r.wager)}
-                </p>
-              ))}
-            </>
-          )}
-        </section>
-      )}
-      {(!tv || ['finished', 'lobby'].includes(s.phase)) && scores}
+        </Layout>
+        {(!tv || ['finished', 'lobby'].includes(s.phase)) && scores}
+      </Layout>
       {!tv && rejoin && (
         <dialog open>
           <h3>Private reconnect code</h3>
