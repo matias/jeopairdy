@@ -151,6 +151,13 @@ try {
   await click('First Round');
   await click('Saved Games');
   await h.getByText('Practice', { exact: true }).first().waitFor();
+  assert.equal(
+    await h
+      .locator('.saved-game')
+      .getByRole('button', { name: /^review$/i })
+      .count(),
+    0,
+  );
   console.log(
     'Cancel, checkpoint recovery, pause, resume, streaming, low thinking, batch rewrite, warning, tabs and saved game passed',
   );

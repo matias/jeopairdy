@@ -19,7 +19,7 @@ The desktop display reuses the hosted JeopardyTitle component. The build embeds 
 
 The TV plays the existing local lobby, board fill, timeout and Final cues through `lib/audio.ts`. When no TV window is open the host handles playback. The desktop build references the local `public/jeopardy` audio directory by file URL. Rebuild after moving the repository.
 
-During creation, `stream.ts` parses Gemini SSE for host-only previews in `CreationBoard.tsx`. The host receives partial categories and complete pairs until the entire response validates. Only validated boards enter the draft. The three tabs show review outcomes per clue. The status bar counts reported tokens for completed calls in this attempt.
+During creation, `stream.ts` parses Gemini SSE for host-only previews in `CreationBoard.tsx`. The host receives partial categories and complete pairs until the entire response validates. Only validated boards enter the draft. Review runs automatically during generation. The three tabs show review outcomes per clue, and the summary follows the host into Saved Games without a per-game review action. The status bar counts reported tokens for completed calls in this attempt.
 
 Generation controls are host-only and scoped to a run ID. Pause waits at the next model request boundary. Resume releases the same in-memory run. Cancel aborts the active fetch or releases the paused wait and preserves the last validated draft. Cancelled logs replay as timelines.
 

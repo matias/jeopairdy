@@ -231,9 +231,6 @@ function App() {
                 >
                   Reuse topics
                 </button>
-                <button onClick={async () => show(await run('report', g.id))}>
-                  Review
-                </button>
                 <button onClick={() => edit(g)}>Edit</button>
                 <button onClick={() => run('export', g.id)}>Export</button>
                 <button

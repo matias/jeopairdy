@@ -528,7 +528,7 @@ async function start() {
         generating = false;
         checkpoint('');
       }
-    } else if (action === 'report') return db.get('report:' + data, []);
+    }
     push();
   });
   host.on('closed', () => {
