@@ -1,9 +1,11 @@
 packages:
+  - desktop
   - '.'
 
 nodeLinker: hoisted
 
 allowBuilds:
+  electron: true
   '@firebase/util': true
   esbuild: true
   protobufjs: true

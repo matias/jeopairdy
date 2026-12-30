@@ -1,6 +1,33 @@
 # Jeopairdy Game Architecture
 
-## Overview
+## Desktop edition
+
+See [the Mac setup and playtest guide](desktop/README.md). The original hosted app remains at the repository root. The separate `desktop/` pnpm workspace builds an Electron app with esbuild. It shares `shared/types.ts` game content types with the web app. Electron owns live game state rather than exposing the Firestore client or a host role over the network.
+
+| Component                           | Responsibility                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `desktop/src/main.ts`, `preload.ts` | Host-only IPC, external TV lifecycle, QR addresses, dialogs, encrypted key, local game library and generation orchestration                        |
+| `display.tsx`                       | Private host and public TV React views. The TV receives a projection with unrevealed solutions, private submissions and reconnect secrets removed. |
+| `room.ts`, `phone.tsx`              | Local HTTP assets, WebSockets, player-specific projections, reconnect tokens, clock measurements and phone input                                   |
+| `game.ts`                           | Authoritative transitions, scoring, opening, acceptance, turn selection and Final                                                                  |
+| `config.ts`, `generate.ts`          | GameConfig validation, sample board, Gemini prompts, independent reviews, bounded repair and manual regeneration                                   |
+| `store.ts`                          | SQLite snapshots in Electron userData under Jeopairdy/games.sqlite                                                                                 |
+
+### Time and turns
+
+The server compares monotonic times. It estimates each phone’s clock offset from the lowest round-trip sample among recent probes. The phone timestamps a pointer-down event before waiting for a reply. The host waits up to 1.2 seconds for readiness confirmations. If some are missing, it offers Retry or Proceed Anyway. Once committed, the common opening is at least 300 ms in the future. Every pre-open tap resets that player's 250 ms penalty. Holding or tapping during a post-open penalty does not queue input.
+
+The Mac orders eligible presses by estimated touch time with random exact ties. A first contender starts a bounded 55–180 ms collection interval based on recent network delays. A selected turn cannot be displaced. The acceptance period defaults to 20 seconds, configurable between games. The interval includes opening and excludes closing. At zero only in-flight earlier taps within the allowance can still qualify. Incorrect deducts once and advances or waits on the original clock. Reveal requires a correct ruling, exhaustion of all players, or expiry with no pending turns. Final has a separate 60-second clock. Timing assumes honest devices and estimates rather than proves physical order.
+
+### Recovery and generation
+
+SQLite stores the reusable library, draft, review reports, settings and one live session separately. Reopening preserves completed turns and scores. For safety an interrupted readiness check or empty live window returns to reading. A window with accepted buzzes closes to new presses and preserves the queue. An interrupted Final timer returns to the pre-timer state with saved answers. The server remembers the port when possible. A private reconnect QR can restore identity on a different origin.
+
+Generation runs only on the Mac. Electron safeStorage encrypts the Gemini key using macOS Keychain protection. The library does not require network access. Each completed stage is saved before moving on. Review uses fresh Gemini requests for blind solving and auditing alongside text overlap checks. Defective items receive up to two repair passes. Warnings can be accepted, but incomplete games fail validation. Model IDs and optional grounding are configurable. The LAN server serves only the phone bundle and player protocol.
+
+## Hosted web edition
+
+### Overview
 
 Jeopairdy is a Jeopardy!-style trivia game built with Next.js (React) frontend and Firebase Firestore for real-time synchronization. The game supports multiple players competing in real-time with a host controlling the game flow.
 

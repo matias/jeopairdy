@@ -44,3 +44,7 @@ next-env.d.ts
 # server
 /server/node_modules
 
+
+/desktop/dist/
+/desktop/release/
+/desktop/node_modules/

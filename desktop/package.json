@@ -1,0 +1,31 @@
+{
+  "name": "jeopairdy-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "start": "pnpm build && electron .",
+    "smoke": "node smoke.mjs",
+    "test": "node --import tsx --test src/*.test.ts",
+    "package": "pnpm build && node package.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "@types/ws": "^8.18.1",
+    "electron": "^42.0.0",
+    "esbuild": "^0.27.0",
+    "playwright-core": "^1.66.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

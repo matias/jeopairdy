@@ -1,0 +1,50 @@
+import { createRequire } from 'node:module';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  renameSync,
+  writeFileSync,
+  copyFileSync,
+} from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+const require = createRequire(import.meta.url);
+if (process.platform !== 'darwin') throw Error('Package on macOS');
+const source = resolve(dirname(require('electron')), '../..');
+const output = resolve('release/Jeopairdy.app');
+const pkg = output + '.new';
+if (existsSync(pkg)) throw Error('An unfinished build exists at ' + pkg);
+mkdirSync('release', { recursive: true });
+execFileSync('ditto', [source, pkg]);
+const contents = pkg + '/Contents',
+  resources = contents + '/Resources',
+  info = contents + '/Info.plist';
+renameSync(
+  resources + '/default_app.asar',
+  resolve('release/default_app.asar'),
+);
+renameSync(contents + '/MacOS/Electron', contents + '/MacOS/Jeopairdy');
+for (const [k, v] of Object.entries({
+  CFBundleIdentifier: 'app.jeopairdy.desktop',
+  CFBundleName: 'Jeopairdy',
+  CFBundleExecutable: 'Jeopairdy',
+  CFBundleDisplayName: 'Jeopairdy',
+  CFBundleShortVersionString: '1.0.0',
+  NSLocalNetworkUsageDescription:
+    'Host Jeopairdy and connect nearby players on your Wi-Fi network.',
+})) {
+  execFileSync('plutil', ['-replace', k, '-string', v, info]);
+}
+cpSync('dist', resources + '/app', { recursive: true });
+writeFileSync(
+  resources + '/app/package.json',
+  JSON.stringify({ name: 'Jeopairdy', main: 'main.cjs', version: '1.0.0' }),
+);
+for (const file of ['LICENSE', 'LICENSES.chromium.html'])
+  copyFileSync(resolve(source, '..', file), resources + '/' + file);
+execFileSync('codesign', ['--force', '--deep', '--sign', '-', pkg]);
+execFileSync('codesign', ['--verify', '--deep', '--strict', pkg]);
+if (existsSync(output)) renameSync(output, output + '.previous-' + Date.now());
+renameSync(pkg, output);
+console.log(output);

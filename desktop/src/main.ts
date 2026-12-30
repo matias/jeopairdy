@@ -1,0 +1,374 @@
+import { mkdtempSync } from 'node:fs';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  safeStorage,
+  screen,
+} from 'electron';
+import { join } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import QRCode from 'qrcode';
+import { Room, addresses, clock } from './room';
+import { session, recover, type State } from './game';
+import { Store } from './store';
+import {
+  normalize,
+  compile,
+  empty,
+  example,
+  type Draft,
+  allPairs,
+} from './config';
+import { generate, writeGrid, gemini, replace } from './generate';
+import type { GameConfig } from '../../shared/types';
+app.setName('Jeopairdy');
+app.setPath(
+  'userData',
+  process.argv.includes('--isolated-test')
+    ? mkdtempSync(join(app.getPath('temp'), 'jeopairdy-test-'))
+    : join(app.getPath('appData'), 'Jeopairdy'),
+);
+if (!app.requestSingleInstanceLock()) app.quit();
+else
+  app
+    .whenReady()
+    .then(start)
+    .catch((e) => {
+      dialog.showErrorBox('Startup failed', String(e));
+      app.quit();
+    });
+async function start() {
+  const db = new Store(join(app.getPath('userData'), 'games.sqlite'));
+  let library = db.get<GameConfig[]>('library', [example()]);
+  db.put('library', library);
+  let settings = db.get('settings', {
+    seconds: 20,
+    model: 'gemini-4-hydrogen',
+    review: 'gemini-4-neon',
+    search: false,
+  });
+  let draft = db.get<Draft>('draft', empty()),
+    busy = '',
+    qr = '',
+    url = '',
+    saved = db.get<State | null>('live', null);
+  const room = new Room(__dirname, undefined, (persist) => {
+    if (persist && room.state) {
+      saved = room.state;
+      db.put('live', saved);
+    }
+    push();
+  });
+  function key() {
+    const encrypted = db.get('key', '');
+    return encrypted
+      ? safeStorage.decryptString(Buffer.from(encrypted, 'base64'))
+      : '';
+  }
+  let tv: BrowserWindow | undefined;
+  function external() {
+    return (
+      screen
+        .getAllDisplays()
+        .find((d) => !d.internal && d.id !== screen.getPrimaryDisplay().id) ||
+      screen
+        .getAllDisplays()
+        .find((d) => d.id !== screen.getPrimaryDisplay().id)
+    );
+  }
+  function create(tvMode: boolean) {
+    const win = new BrowserWindow({
+      width: 1240,
+      height: 850,
+      minWidth: 780,
+      backgroundColor: '#101630',
+      webPreferences: {
+        preload: join(__dirname, 'preload.cjs'),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e) => e.preventDefault());
+    win.webContents.on('did-finish-load', () => push());
+    void win.loadFile(join(__dirname, 'display.html'), {
+      hash: tvMode ? 'tv' : 'host',
+    });
+    return win;
+  }
+  const host = create(false);
+  function showTV() {
+    const ext = external();
+    if (!ext)
+      throw Error(
+        'Connect a TV or projector and choose Extended Display in macOS. Mirroring exposes private answers.',
+      );
+    if (!tv) {
+      tv = create(true);
+      tv.on('closed', () => {
+        tv = undefined;
+        push();
+      });
+    }
+    tv.setBounds(ext.bounds);
+    tv.setSimpleFullScreen(true);
+    host.focus();
+  }
+  function displayChange() {
+    if (tv && !external()) {
+      tv.destroy();
+      host.hide();
+      dialog
+        .showMessageBox({
+          message:
+            'TV disconnected. Turn off mirroring before reopening private controls.',
+          buttons: ['Show controls'],
+        })
+        .then(() => host.show());
+    }
+    push();
+  }
+  screen.on('display-added', displayChange);
+  screen.on('display-removed', displayChange);
+  function push() {
+    if (host.isDestroyed()) return;
+    const s = room.state;
+    const common = { now: clock(), qr, url };
+    host.webContents.send('snapshot', {
+      ...common,
+      s,
+      settings,
+      library: s ? [] : library,
+      draft: s ? empty() : draft,
+      busy,
+      hasKey: !!db.get('key', ''),
+      saved: !!saved,
+      stats: room.stats(),
+      ips: addresses(),
+      external: !!external(),
+      tvOpen: !!tv,
+    });
+    if (tv && !tv.isDestroyed()) {
+      const view = s && structuredClone(s);
+      if (view) {
+        if (view.clue) view.clue = { ...view.clue };
+        for (const p of view.players) {
+          p.secret = '';
+          if (
+            view.phase !== 'review' ||
+            p.id !== view.finalists[0] ||
+            view.step < 1
+          )
+            delete p.response;
+          if (
+            view.phase !== 'review' ||
+            p.id !== view.finalists[0] ||
+            view.step < 2
+          )
+            delete p.wager;
+        }
+        for (const round of [view.game.jeopardy, view.game.doubleJeopardy])
+          for (const cat of round.categories)
+            for (const c of cat.clues) {
+              c.clue = '';
+              c.answer = '';
+            }
+        if (view.clue && view.phase !== 'reveal') view.clue.answer = '';
+        if (!['finalRead', 'write', 'review', 'finished'].includes(view.phase))
+          view.game.finalJeopardy.clue = '';
+        if (view.phase !== 'finished') view.game.finalJeopardy.answer = '';
+      }
+      tv.webContents.send('snapshot', { ...common, s: view });
+    }
+  }
+  async function link(ip = addresses()[0]) {
+    url =
+      'http://' +
+      (ip || '127.0.0.1') +
+      ':' +
+      room.port +
+      '/?' +
+      room.state!.room;
+    qr = await QRCode.toDataURL(url, { width: 400, margin: 2 });
+  }
+  function saveGame(game: GameConfig, id?: string) {
+    if (id) game.id = id;
+    library = [game, ...library.filter((g) => g.id !== game.id)];
+    db.put('library', library);
+  }
+  ipcMain.handle('command', async (event, action, data) => {
+    if (event.sender !== host.webContents) throw Error('Host only');
+    if (action === 'play' || action === 'resume') {
+      if (!room.port) {
+        try {
+          await room.start(db.get('port', 0));
+        } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw e;
+          await room.start();
+        }
+        db.put('port', room.port);
+      }
+      room.disconnect();
+      if (action === 'resume' && saved)
+        room.state = recover(structuredClone(saved), clock());
+      else {
+        const game = library.find((g) => g.id === data);
+        if (!game) throw Error('Game not found');
+        room.state = session(structuredClone(game), settings.seconds);
+      }
+      await link();
+      room.publish();
+    } else if (action === 'rejoin') {
+      const player = room.state?.players.find((p) => p.id === data);
+      if (player)
+        return QRCode.toDataURL(url + '#' + player.secret, {
+          width: 360,
+          margin: 2,
+        });
+    } else if (action === 'ip') {
+      await link(data);
+    } else if (action === 'tv') {
+      showTV();
+    } else if (action === 'home') {
+      if (room.state?.phase === 'finished') {
+        saved = null;
+        db.put('live', null);
+      }
+      room.state = undefined;
+      room.disconnect();
+      tv?.close();
+    } else if (action === 'host' && room.state) {
+      const s = room.state;
+      if (
+        s.room === data.room &&
+        s.phase === data.phase &&
+        s.clue?.id === data.clue &&
+        s.turn === data.turn &&
+        s.step === data.step &&
+        s.round === data.round
+      )
+        room.command(data.action, data.id, data.amount);
+    } else if (action === 'settings') {
+      if (
+        !Number.isInteger(data.seconds) ||
+        data.seconds < 1 ||
+        data.seconds > 120
+      )
+        throw Error('Use 1–120 seconds.');
+      if (data.key) {
+        if (!safeStorage.isEncryptionAvailable())
+          throw Error('Keychain unavailable');
+        db.put(
+          'key',
+          safeStorage.encryptString(data.key.trim()).toString('base64'),
+        );
+      }
+      settings = {
+        seconds: data.seconds,
+        model: data.model.trim(),
+        review: data.review.trim(),
+        search: data.search,
+      };
+      db.put('settings', settings);
+    } else if (action === 'clearKey') db.put('key', '');
+    else if (action === 'delete') {
+      library = library.filter((g) => g.id !== data);
+      db.put('library', library);
+      db.put('report:' + data, []);
+    } else if (action === 'save') {
+      saveGame(normalize(data), data.id);
+    } else if (action === 'import') {
+      const pick = await dialog.showOpenDialog(host, {
+        filters: [{ name: 'Game', extensions: ['json'] }],
+      });
+      if (!pick.canceled)
+        saveGame(
+          normalize(JSON.parse(await readFile(pick.filePaths[0], 'utf8'))),
+        );
+    } else if (action === 'export') {
+      const pick = await dialog.showSaveDialog(host, {
+        defaultPath: 'Jeopairdy.json',
+      });
+      if (pick.filePath)
+        await writeFile(
+          pick.filePath,
+          JSON.stringify(
+            library.find((g) => g.id === data),
+            null,
+            2,
+          ),
+        );
+    } else if (action === 'draft' && !busy) {
+      draft = data;
+      db.put('draft', draft);
+    } else if (
+      ['sample', 'generate', 'skip', 'test', 'replace'].includes(action) &&
+      !busy
+    ) {
+      const ask = gemini(key(), settings.model, settings.review);
+      const checkpoint = (step: string) => {
+        busy = step;
+        db.put('draft', draft);
+        push();
+      };
+      try {
+        if (action === 'test') {
+          checkpoint('Testing models');
+          await ask('Return {"ok":true}');
+          await ask('Return {"ok":true}', true);
+        } else if (action === 'replace') {
+          checkpoint('Regenerating clue');
+          const g: GameConfig = data.game,
+            p = allPairs(g)[data.index];
+          const revised = await replace(
+            { ...empty(), ...g.metadata },
+            {
+              ...p,
+              index: data.index,
+              category: data.category,
+              level: data.index === 60 ? 5 : (data.index % 5) + 1,
+            },
+            'Host requests a different clue',
+            allPairs(g),
+            ask,
+          );
+          return revised;
+        } else {
+          draft = data;
+          if (action === 'sample') {
+            checkpoint('Exploring categories');
+            draft.sample = await writeGrid(draft, ask, true);
+          } else {
+            checkpoint('Preparing');
+            await generate(
+              draft,
+              ask,
+              checkpoint,
+              settings.search,
+              action === 'skip',
+            );
+            const game = compile(draft);
+            saveGame(game);
+            db.put('report:' + game.id, draft.notes);
+            draft = empty();
+            return {
+              title: game.metadata!.topics,
+              notes: db.get('report:' + game.id, []),
+            };
+          }
+        }
+      } finally {
+        checkpoint('');
+      }
+    } else if (action === 'report') return db.get('report:' + data, []);
+    push();
+  });
+  host.on('closed', () => {
+    if (room.port) room.stop();
+    db.db.close();
+    app.quit();
+  });
+}
