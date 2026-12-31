@@ -70,8 +70,7 @@ function App() {
   const [data, set] = useState<Data>(),
     [error, fail] = useState(''),
     [page, go] = useState('library'),
-    [editing, edit] = useState<GameConfig>(),
-    [report, show] = useState<string[]>();
+    [editing, edit] = useState<GameConfig>();
   useEffect(() => {
     const update = (d: Data) => set({ ...d, now: d.now - performance.now() });
     if (chromeTV) {
@@ -158,7 +157,6 @@ function App() {
                 onClick={() => {
                   go(x);
                   edit(undefined);
-                  show(undefined);
                 }}
               >
                 <Icon name={x} />
@@ -228,14 +226,7 @@ function App() {
       ) : page === 'settings' ? (
         <Settings d={data} />
       ) : page === 'create' ? (
-        <Creator
-          d={data}
-          done={(notes) => {
-            search('');
-            go('library');
-            show(notes);
-          }}
-        />
+        <Creator d={data} />
       ) : (
         <>
           <div className="toolbar row">
@@ -264,20 +255,6 @@ function App() {
               </button>
             )}
           </div>
-          {report && (
-            <section>
-              <strong>
-                Review · {report.length} notes ·{' '}
-                {report.filter((x) => x.startsWith('Warning')).length} warnings
-              </strong>
-              <details>
-                <summary>Show details (spoilers)</summary>
-                {report.map((x, i) => (
-                  <p key={i}>{x}</p>
-                ))}
-              </details>
-            </section>
-          )}
           {!data.library.length ? (
             <p>No saved games. Create a game or import JSON.</p>
           ) : !data.library.some((g) => matchesGame(g, query)) ? (
@@ -592,7 +569,7 @@ function RequestTimer({
     </small>
   );
 }
-function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
+function Creator({ d }: { d: Data }) {
   const [x, set] = useState(d.draft);
   const [cancelled, setCancelled] = useState(false);
   const [result, finish] = useState<{
@@ -604,12 +581,13 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
   const second = draft.rounds.length === 2;
   const roundName = second ? 'second round' : 'first round';
   const [refreshing, refresh] = useState<string>();
-  async function regenerate(round: number, index: number) {
+  async function regenerate(round: number, index: number, candidate?: number) {
     refresh(round + '-' + index);
     try {
       const updated = await run('refreshClue', {
         round,
         index,
+        candidate,
         gameId: result?.gameId,
         completed: result?.completed,
       });
@@ -657,11 +635,18 @@ function Creator({ d, done }: { d: Data; done: (notes: string[]) => void }) {
       {result && (
         <div className="row">
           <strong>Game saved · {result.tokens.toLocaleString()} tokens</strong>
-          <button className="primary" onClick={() => done(draft.notes)}>
-            Saved Games
-          </button>
-          <button disabled={!!d.busy} onClick={() => finish(undefined)}>
-            Create another game
+          <button
+            className="primary"
+            disabled={!!d.busy || !!refreshing}
+            onClick={() => {
+              if (
+                !d.saved ||
+                confirm('Replace the saved session with a new game?')
+              )
+                run('play', result.gameId);
+            }}
+          >
+            Start game
           </button>
         </div>
       )}

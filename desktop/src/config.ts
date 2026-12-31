@@ -23,6 +23,13 @@ export type Draft = {
   finalPreview?: Final;
   pending?: Grid;
   candidates?: Final[];
+  recommended?: number;
+  selectedFinal?: number;
+  finalReviews?: Record<
+    number,
+    { mark: 'checked' | 'warning'; notes: string[] }
+  >;
+  finalNotesStart?: number;
 };
 export const empty = (): Draft => ({
   topics: '',

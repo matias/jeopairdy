@@ -457,6 +457,7 @@ export async function generate(
   search: boolean,
   skip = false,
   preview?: (grid: Grid) => void,
+  previousFinals?: Draft['candidates'],
 ) {
   delete d.awaitingApproval;
   while (d.rounds.length < 2) {
@@ -487,6 +488,7 @@ export async function generate(
     checkpoint('Board ' + n + ' saved');
   }
   if (!d.final) {
+    d.finalNotesStart ??= d.notes.length;
     if (!d.candidates) {
       checkpoint('Writing Final candidates');
       const x = await ask(
@@ -496,6 +498,10 @@ export async function generate(
           context(d) +
           ' Avoid ' +
           JSON.stringify(d.rounds) +
+          (previousFinals
+            ? ' Also avoid all these previous Final clues and answers: ' +
+              JSON.stringify(previousFinals)
+            : '') +
           ' Return {"candidates":[{"category":"...","clue":"...","answer":"..."}]}',
       );
       if (!Array.isArray(x.candidates) || x.candidates.length !== 5)
@@ -505,6 +511,7 @@ export async function generate(
     checkpoint('Reviewing Final');
     const candidates = d.candidates!;
     if (skip) {
+      d.selectedFinal ??= 0;
       d.final = d.finalPreview ?? candidates[0];
       (d.reviews ??= [])[2] = ['skipped'];
       d.notes.push('Warning: Final review skipped');
@@ -517,12 +524,23 @@ export async function generate(
             JSON.stringify(candidates),
           true,
         );
+        if (!Number.isInteger(pick.index) || !candidates[pick.index])
+          throw Error('Invalid Final selection.');
+        d.recommended = d.selectedFinal = pick.index;
         d.finalPreview = final(candidates[pick.index]);
         checkpoint('Checking Final');
       }
       const item = { ...d.finalPreview, level: 5, index: 0 };
       await repair(d, [item], ask, search, checkpoint);
       d.final = final(item);
+      const i = d.selectedFinal ?? 0;
+      candidates[i] = d.final;
+      const mark = d.reviews?.[2]?.[0];
+      if (mark === 'checked' || mark === 'warning')
+        (d.finalReviews ??= {})[i] = {
+          mark,
+          notes: d.notes.slice(d.finalNotesStart),
+        };
     }
   }
   checkpoint('Ready');
@@ -536,8 +554,45 @@ export async function refreshClue(
   ask: Ask,
   checkpoint: (step: string) => void,
   search: boolean,
+  candidate?: number,
 ) {
   const d = structuredClone(input);
+  if (round === 2) {
+    if (!d.final || !d.candidates || !d.reviews)
+      throw Error('Final is not ready.');
+    const previous = d.candidates;
+    d.notes.splice(d.finalNotesStart ?? d.notes.length);
+    d.reviews[2] = [];
+    delete d.final;
+    delete d.finalPreview;
+    if (candidate === undefined) {
+      delete d.candidates;
+      delete d.finalReviews;
+      delete d.recommended;
+      delete d.selectedFinal;
+    } else {
+      if (!previous[candidate]) throw Error('Unknown Final candidate.');
+      d.selectedFinal = candidate;
+      d.finalPreview = previous[candidate];
+      const cached = d.finalReviews?.[candidate];
+      if (cached) {
+        d.final = d.finalPreview;
+        d.notes.push(...cached.notes);
+        d.reviews[2] = [cached.mark];
+        return d;
+      }
+    }
+    await generate(
+      d,
+      ask,
+      checkpoint,
+      search,
+      false,
+      undefined,
+      candidate === undefined ? previous : undefined,
+    );
+    return d;
+  }
   const mark = d.reviews?.[round]?.[index];
   if (mark !== 'checked' && mark !== 'warning')
     throw Error('Select a reviewed clue.');
@@ -548,9 +603,7 @@ export async function refreshClue(
   const revised = await replace(
     d,
     original,
-    round === 2
-      ? 'New Final clue and solution with two converging hints and a satisfying deduction'
-      : 'New clue and different solution',
+    'New clue and different solution',
     boards.flat(),
     ask,
   );
@@ -561,8 +614,7 @@ export async function refreshClue(
     rounds: d.rounds.slice(0, round),
     reviews: [],
     notes: [],
-    pending:
-      round === 2 ? undefined : [{ name: item.category, clues: [revised] }],
+    pending: [{ name: item.category, clues: [revised] }],
   };
   await repair(
     work,
@@ -572,8 +624,7 @@ export async function refreshClue(
     checkpoint,
     boards.slice(round).flat(),
   );
-  if (round === 2) d.final = d.finalPreview = final(item);
-  else d.rounds[round][Math.floor(index / 5)].clues[index % 5] = pair(item);
+  d.rounds[round][Math.floor(index / 5)].clues[index % 5] = pair(item);
   d.reviews![round][index] = work.reviews![round][0];
   const notes = [
     original.category +
@@ -588,6 +639,10 @@ export async function refreshClue(
   if (round === 0 && d.rounds.length === 2 && d.reviewStart != null) {
     d.notes.splice(d.reviewStart, 0, ...notes);
     d.reviewStart += notes.length;
+    if (d.finalNotesStart != null) d.finalNotesStart += notes.length;
+  } else if (d.finalNotesStart != null) {
+    d.notes.splice(d.finalNotesStart, 0, ...notes);
+    d.finalNotesStart += notes.length;
   } else d.notes.push(...notes);
   return d;
 }

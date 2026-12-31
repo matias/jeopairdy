@@ -610,6 +610,7 @@ async function start() {
             ask,
             checkpoint,
             settings.search,
+            data.candidate,
           );
           updated.spentTokens = tokens;
           if (saved) {

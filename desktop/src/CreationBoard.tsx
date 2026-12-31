@@ -17,13 +17,13 @@ export function CreationBoard({
   waiting: boolean;
   refreshing?: string;
   disabled: boolean;
-  onRefresh?: (round: number, index: number) => void;
+  onRefresh?: (round: number, index: number, candidate?: number) => void;
 }) {
   const [selected, select] = useState<number>();
   const active = draft.awaitingApproval
     ? draft.rounds.length - 1
     : Math.min(2, draft.rounds.length);
-  const tab = selected ?? (complete ? 0 : active);
+  const tab = selected ?? active;
   const board =
     draft.rounds[tab] ??
     (tab === active ? (draft.pending ?? preview) : undefined);
@@ -34,7 +34,7 @@ export function CreationBoard({
     const updating = refreshing === tab + '-' + index;
     const label =
       tab === 2
-        ? 'Regenerate Final clue'
+        ? 'Generate five new Final clues'
         : 'Regenerate clue ' + (index + 1) + ' in ' + labels[tab];
     const text = {
       checked: 'Reviewed',
@@ -54,34 +54,44 @@ export function CreationBoard({
               ${(((index % 5) + 1) * (tab ? 400 : 200)).toLocaleString('en-US')}
             </span>
           )}
+          {tab === 2 && complete && (
+            <span className="final-choice">
+              Saved choice
+              {draft.selectedFinal === draft.recommended
+                ? ' · Recommended'
+                : ''}
+            </span>
+          )}
           {status && (
             <strong className={status} aria-label={text} title={text}>
               {status === 'checked' ? '✓' : status === 'warning' ? '⚠' : text}
             </strong>
           )}
-          {onRefresh && p && (status === 'checked' || status === 'warning') && (
-            <button
-              className="refresh"
-              title={label}
-              aria-label={label}
-              disabled={disabled}
-              onClick={() => onRefresh(tab, index)}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+          {onRefresh &&
+            p &&
+            (tab === 2 || status === 'checked' || status === 'warning') && (
+              <button
+                className="refresh"
+                title={label}
+                aria-label={label}
+                disabled={disabled}
+                onClick={() => onRefresh(tab, index)}
               >
-                <path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4M3 14a9 9 0 0 0 16 4" />
-              </svg>
-            </button>
-          )}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4M3 14a9 9 0 0 0 16 4" />
+                </svg>
+              </button>
+            )}
         </div>
         {p && (
           <>
@@ -118,18 +128,51 @@ export function CreationBoard({
         </small>
       </nav>
       {tab === 2 ? (
-        <div className="board creation final-preview">
-          <b>{last?.category || 'Final Jeopairdy'}</b>
-          {last ? (
-            tile(0, last)
-          ) : (
-            <article className={waiting ? 'ghost' : ''}>
-              {draft.candidates
-                ? 'Selecting from five candidates…'
-                : 'Writing candidates…'}
-            </article>
+        <>
+          {' '}
+          <div className="board creation final-preview">
+            <b>{last?.category || 'Final Jeopairdy'}</b>
+            {last ? (
+              tile(0, last)
+            ) : (
+              <article className={waiting ? 'ghost' : ''}>
+                {draft.candidates
+                  ? 'Selecting from five candidates…'
+                  : 'Writing candidates…'}
+              </article>
+            )}
+          </div>
+          {complete && draft.candidates && (
+            <>
+              <div className="row">
+                <h3 className="grow">Other Final clues</h3>
+                <small>
+                  Choosing a clue reviews it and updates the saved game.
+                </small>
+              </div>
+              <div className="final-options">
+                {draft.candidates.map((c, i) =>
+                  i === draft.selectedFinal ? null : (
+                    <section key={i}>
+                      <div className="row">
+                        <strong className="grow">{c.category}</strong>
+                        {i === draft.recommended && <small>Recommended</small>}
+                        <button
+                          disabled={disabled}
+                          onClick={() => onRefresh?.(2, 0, i)}
+                        >
+                          Choose
+                        </button>
+                      </div>
+                      <p>{c.clue}</p>
+                      <strong>{c.answer}</strong>
+                    </section>
+                  ),
+                )}
+              </div>
+            </>
           )}
-        </div>
+        </>
       ) : (
         <div className="board creation">
           {Array.from({ length: 6 }, (_, i) => (

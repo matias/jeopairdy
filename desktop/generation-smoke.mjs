@@ -81,11 +81,11 @@ try {
         };
       else if (prompt.includes('Create five distinct Final'))
         result = {
-          candidates: Array(5).fill({
+          candidates: Array.from({ length: 5 }, (_, i) => ({
             category: 'Geography',
             clue: 'The imaginary line',
-            answer: 'Exampleland',
-          }),
+            answer: 'Exampleland ' + audits + '-' + i,
+          })),
         };
       else if (prompt.startsWith('Choose the best')) result = { index: 1 };
       else {
@@ -195,6 +195,9 @@ try {
   await h.getByText('Fresh answer 6', { exact: true }).waitFor();
   await click('Keep & continue');
   await h.getByText(/Game saved · 2,300 tokens/).waitFor();
+  await h.locator('.creation').getByText('Exampleland 7-1').waitFor();
+  assert.equal(await h.locator('.final-options section').count(), 4);
+  await click('First Round');
   assert.equal(await h.locator('.creation .checked').count(), 29);
   assert.equal(await h.locator('.creation .warning').count(), 1);
   await h.getByText('Revision 12', { exact: true }).waitFor();
@@ -202,11 +205,19 @@ try {
   assert.equal(await h.locator('.creation .checked').count(), 30);
   await h.getByText('Fresh answer 6', { exact: true }).waitFor();
   await click('Final Jeopairdy');
-  await h.getByText('Exampleland', { exact: true }).waitFor();
-  await click('Regenerate Final clue');
-  await h.getByText('Fresh answer 8', { exact: true }).waitFor();
-  await click('First Round');
-  await click('Saved Games');
+  await h.locator('.final-options button').first().click();
+  await h.locator('.creation').getByText('Exampleland 7-0').waitFor();
+  await h
+    .locator('.final-options section')
+    .filter({ hasText: 'Recommended' })
+    .getByRole('button')
+    .click();
+  await h.locator('.creation').getByText('Exampleland 7-1').waitFor();
+  await click('Generate five new Final clues');
+  await h.locator('.creation').getByText('Exampleland 9-1').waitFor();
+  await click('Start game');
+  await click('Save & exit');
+  await click('Library');
   await h.getByText('Practice', { exact: true }).first().waitFor();
   assert.equal(
     await h
@@ -225,7 +236,7 @@ try {
     .locator('.saved-game')
     .filter({ hasText: 'Practice' })
     .getByRole('button', { name: 'Edit' });
-  const summary = h.locator('summary').filter({ hasText: 'Review notes (5)' });
+  const summary = h.locator('summary').filter({ hasText: 'Review notes (4)' });
   await edit.click();
   await summary.waitFor();
   assert.equal(await h.locator('details[open]').count(), 0);
