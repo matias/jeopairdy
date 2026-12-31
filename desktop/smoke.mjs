@@ -111,6 +111,17 @@ try {
     );
     const p = await win;
     p.setDefaultTimeout(6000);
+    await p.evaluate((supported) => {
+      window.pulses = [];
+      Object.defineProperty(navigator, 'vibrate', {
+        value: supported
+          ? (ms) => {
+              window.pulses.push(ms);
+              return true;
+            }
+          : undefined,
+      });
+    }, name === 'Ada');
     await p.getByPlaceholder('Enter your name').fill(name);
     await click(p, 'Join');
     await p.getByText('Waiting for the game to start...').waitFor();
@@ -160,11 +171,13 @@ try {
   );
   await a.mouse.up();
   await a.getByText('Too soon!').first().waitFor();
+  assert.deepEqual(await a.evaluate(() => window.pulses), []);
   await click(h, 'Unlock buzzers');
   if (process.env.JEOPAIRDY_CAPTURE) {
     await a.locator('.go').waitFor();
     await a.screenshot({ path: process.env.JEOPAIRDY_CAPTURE + '-phone.png' });
   }
+  await a.waitForFunction(() => window.pulses.length === 1);
   await click(a, 'Buzz in!');
   await h.getByText('Ada answers').waitFor();
   await click(b, 'Buzz in!');
@@ -191,6 +204,7 @@ try {
   await click(h, '$400');
   await click(h, 'Unlock buzzers');
   await heard(tv, 'times-up.mp3');
+  assert.deepEqual(await a.evaluate(() => window.pulses), [50, 50]);
   await click(h, 'Back to board');
   await click(h, 'Next round');
   await boardFill();

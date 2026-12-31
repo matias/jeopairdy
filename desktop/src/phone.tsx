@@ -114,6 +114,21 @@ function Phone() {
       window.removeEventListener('blur', reset);
     };
   }, []);
+  const active =
+    s?.phase === 'live' && offset !== undefined && now >= s.open && now < s.end;
+  const early = !!s && now < s.penalty;
+  const opening =
+    active && !early && !s.turn && !s.queued && !status ? s.nonce : undefined;
+  const lastPulse = useRef<string>();
+  useEffect(() => {
+    if (!opening || lastPulse.current === opening) return;
+    lastPulse.current = opening;
+    try {
+      navigator.vibrate?.(50);
+    } catch {
+      // Browser policy can block optional haptics.
+    }
+  }, [opening]);
   if (status)
     return (
       <main className="phone">
@@ -143,9 +158,6 @@ function Phone() {
         {message}
       </main>
     );
-  const active =
-    s.phase === 'live' && offset !== undefined && now >= s.open && now < s.end;
-  const early = now < s.penalty;
   const closed = s.phase === 'reveal' || (s.phase === 'live' && now >= s.end);
   const label = s.turn
     ? 'Your turn!'
