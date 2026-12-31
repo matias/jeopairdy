@@ -68,7 +68,19 @@ try {
     await p.waitForFunction(() => typeof window.update === 'function');
     const show = (d) =>
       p.evaluate((data) => window.update(data), { ...data, ...d });
+    async function checkSheet() {
+      const bounds = await p.locator('.create-sheet').boundingBox();
+      const viewport = p.viewportSize();
+      for (const axis of ['width', 'height'])
+        assert.ok(Math.abs(bounds[axis] - viewport[axis] * 0.9) < 1);
+      assert.ok(
+        await p
+          .locator('.sheet-body')
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+    }
     async function shot(name) {
+      if (await p.locator('.create-sheet').count()) await checkSheet();
       await p.waitForTimeout(120);
       if (await p.locator('dialog:modal').count()) {
         const bounds = await p.locator('dialog:modal').boundingBox();
@@ -135,13 +147,47 @@ try {
     });
     await shot('sample');
     await show({
-      busy: 'Auditing board 1',
+      busy: 'Auditing board 1 · gemini-4-hydrogen · medium · request 12',
+      requestStarted: Date.now(),
       generating: true,
       generationState: 'running',
       tokens: 1234,
       draft: { ...empty(), pending: g.jeopardy.categories },
     });
     await shot('generation');
+    const banner = p.locator('.progress');
+    const bannerBounds = await banner.boundingBox();
+    const pauseBounds = await banner.getByText('Pause').boundingBox();
+    assert.ok(pauseBounds.y - bannerBounds.y >= 12);
+    assert.ok(
+      bannerBounds.y +
+        bannerBounds.height -
+        pauseBounds.y -
+        pauseBounds.height >=
+        12,
+    );
+    await p
+      .locator('.sheet-body')
+      .evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const tabs = await p.locator('.round-tabs').boundingBox();
+    const category = await p.locator('.creation b').first().boundingBox();
+    assert.ok(category.y >= tabs.y + tabs.height - 1);
+    await p.locator('.sheet-body').evaluate((el) => (el.scrollTop = 0));
+    const viewport = p.viewportSize();
+    await p.setViewportSize({ width: 1040, height: 720 });
+    await checkSheet();
+    await p.setViewportSize(viewport);
+    await show({
+      busy: 'Writing Final candidates',
+      generating: true,
+      generationState: 'running',
+      requestStarted: Date.now(),
+      draft: {
+        ...empty(),
+        rounds: [g.jeopardy.categories, g.doubleJeopardy.categories],
+      },
+    });
+    await shot('final-wait');
     await show({});
     await p.keyboard.press('Escape');
     await p.getByText('Edit', { exact: true }).first().click();

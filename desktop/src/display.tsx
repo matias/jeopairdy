@@ -744,6 +744,14 @@ function Creator({ d }: { d: Data }) {
     if (result?.cancelled) setCancelled(true);
     if (result?.completed) finish(result);
   }
+  const clearDraft = (
+    <button
+      disabled={!!d.busy}
+      onClick={() => confirm('Clear this draft?') && save(empty())}
+    >
+      Clear draft
+    </button>
+  );
   return (
     <section
       className={
@@ -890,37 +898,31 @@ function Creator({ d }: { d: Data }) {
               </button>
             ))}
           </div>
-          <small>
-            Regenerate to change this board, or keep it and apply feedback to{' '}
-            {second ? 'Final' : 'Double and Final'}.
-          </small>
+          <div className="row">
+            <small className="grow">
+              Regenerate to change this board, or keep it and apply feedback to{' '}
+              {second ? 'Final' : 'Double and Final'}.
+            </small>
+            {clearDraft}
+          </div>
           {!d.hasKey && <p>Enter a Gemini key in Settings to continue.</p>}
         </section>
       )}
-      {!result && !d.generating && (
+      {!result && !d.generating && !draft.awaitingApproval && (
         <div className="row draft-actions">
-          {!draft.awaitingApproval && (
-            <>
-              <button
-                className="primary"
-                disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
-                onClick={() => generate('generate')}
-              >
-                {locked ? 'Resume generation' : 'Generate first round'}
-              </button>
-              {!d.busy && (draft.pending || draft.candidates) && (
-                <button onClick={() => generate('skip')}>
-                  Skip failed review with warning
-                </button>
-              )}
-            </>
-          )}
           <button
-            disabled={!!d.busy}
-            onClick={() => confirm('Clear this draft?') && save(empty())}
+            className="primary"
+            disabled={!!d.busy || !draft.topics.trim() || !d.hasKey}
+            onClick={() => generate('generate')}
           >
-            Clear draft
+            {locked ? 'Resume generation' : 'Generate first round'}
           </button>
+          {!d.busy && (draft.pending || draft.candidates) && (
+            <button onClick={() => generate('skip')}>
+              Skip failed review with warning
+            </button>
+          )}
+          {clearDraft}
         </div>
       )}
       {(result || d.generating || locked) && (

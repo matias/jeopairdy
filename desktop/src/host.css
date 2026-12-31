@@ -403,10 +403,6 @@ body:has(.host) {
     background: var(--line);
     gap: 1px;
   }
-  & .creation b,
-  &:has(.progress) .creation b {
-    top: 54px;
-  }
   & .creation article {
     background: #152847;
     border: 0;
@@ -419,9 +415,6 @@ body:has(.host) {
     min-height: 44px;
     text-align: center;
     font-size: 19px;
-  }
-  &:has(.progress) .creation b {
-    top: 54px;
   }
   & .creation article {
     min-height: 82px;
@@ -734,13 +727,6 @@ body:has(.host) {
 .host .approval label {
   margin: 8px 0;
 }
-.host .approval + .draft-actions {
-  float: right;
-  margin: 0 0 0 8px;
-}
-.host .approval + .draft-actions + .round-tabs {
-  min-height: 34px;
-}
 .host .settings .model-row {
   display: grid;
   grid-template-columns: 1fr 185px;
@@ -860,11 +846,84 @@ body:has(.host dialog:modal) {
     backdrop-filter: blur(3px);
   }
   &.create-sheet {
-    min-height: min(640px, 90vh);
-    width: min(1120px, 96vw);
-  }
-  &.create-sheet:has(.creation) {
-    width: min(1540px, 96vw);
+    width: 90vw;
+    height: 90dvh;
+    --tabs-height: 48px;
+    & .sheet-body {
+      flex: 1;
+      min-height: 0;
+      scroll-padding-top: var(--tabs-height);
+    }
+    & .creator {
+      margin: 0;
+    }
+    & .sheet-head {
+      padding-block: 10px;
+    }
+    & .round-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      height: var(--tabs-height);
+      margin: 0;
+      gap: 0;
+      background: #101d34;
+      flex-wrap: nowrap;
+    }
+    & .round-tabs button {
+      padding: 5px 12px;
+      border-radius: 0;
+      border-right-width: 0;
+    }
+    & .round-tabs button:first-child {
+      border-radius: 7px 0 0 7px;
+    }
+    & .round-tabs button:last-of-type {
+      border-radius: 0 7px 7px 0;
+      border-right-width: 1px;
+    }
+    & .round-tabs .active {
+      background: #395887;
+    }
+    & .creation b {
+      top: var(--tabs-height);
+      z-index: 2;
+    }
+    & .samples {
+      max-height: calc(90dvh - 120px);
+    }
+    & .draft {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+    & .draft > p {
+      grid-column: 1;
+    }
+    & .draft .samples {
+      grid-row: 1 / span 5;
+    }
+    & .samples .row {
+      flex-wrap: wrap;
+      background: #101d34;
+    }
+    & .samples h2 {
+      font-size: 16px;
+    }
+    & .draft-actions {
+      margin-bottom: 0;
+    }
+    & .creation article div {
+      gap: 3px;
+    }
+    & .creation .amount {
+      letter-spacing: 0;
+    }
+    & .creation button.refresh {
+      font: inherit;
+      letter-spacing: 0;
+    }
+    & .approval {
+      margin-top: 0;
+    }
   }
   & .sheet-head,
   & .sheet-footer {
@@ -896,10 +955,21 @@ body:has(.host dialog:modal) {
   }
   & .progress {
     position: static;
+    flex: none;
     margin: 0;
-  }
-  & .sheet-body .creation b {
-    top: 0;
+    padding: 12px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    gap: 10px 14px;
+    & span {
+      flex: 1 1 240px;
+      overflow-wrap: anywhere;
+    }
+    & .request-time {
+      font-size: 12px;
+      white-space: nowrap;
+    }
   }
 }
 .host .session-resume {

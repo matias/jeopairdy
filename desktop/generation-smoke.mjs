@@ -162,6 +162,7 @@ try {
   assert.equal(await h.locator('[name=seconds]').inputValue(), '10');
   await h.keyboard.press('Escape');
   await click('Create Game');
+  const sheetBounds = await h.locator('.create-sheet').boundingBox();
   await h.locator('textarea').first().fill('Practice');
   await click('Generate first round');
   await h.getByText('Response 1-0-0', { exact: true }).waitFor();
@@ -217,13 +218,7 @@ try {
   await h.getByText('Fresh answer 6', { exact: true }).waitFor();
   await click('Final Jeopairdy');
   const calls = await app.evaluate(() => global.calls);
-  assert.ok(
-    await h
-      .locator('.create-sheet')
-      .evaluate(
-        (el) => el.offsetHeight >= Math.floor(Math.min(640, innerHeight * 0.9)),
-      ),
-  );
+  assert.deepEqual(await h.locator('.create-sheet').boundingBox(), sheetBounds);
   await h.locator('.final-options button').first().click();
   await h
     .locator('.creation')
