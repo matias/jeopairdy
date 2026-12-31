@@ -1,5 +1,7 @@
 # Jeopairdy
 
+**Playing locally on a Mac?** See the [Jeopairdy Desktop guide](desktop/README.md) for build instructions, phone and TV setup, testing and packaging. The instructions below cover the hosted web app.
+
 ![Status](https://img.shields.io/badge/status-active%20development-yellow)
 
 A live, web-based Jeopardy!-style trivia game with AI-generated questions based on themes/prompt chosen by the host. The host creates and controls the game and judges answers. Meant to be played either together (in a room) or over a video call, with the host presenting the "game view".

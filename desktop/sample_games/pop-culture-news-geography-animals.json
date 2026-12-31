@@ -1,0 +1,635 @@
+{
+  "id": "25b0d389-514f-488f-a069-1118c6315973",
+  "createdAt": "2026-12-31T02:10:22.671Z",
+  "metadata": {
+    "topics": "a fun mix covering pop culture, recent news, geography, and fun animal facts.",
+    "difficulty": "moderate"
+  },
+  "jeopardy": {
+    "round": "jeopardy",
+    "categories": [
+      {
+        "id": "jeopardy0",
+        "name": "Borders and Backyard Neighbors",
+        "clues": [
+          {
+            "clue": "This country shares the world's longest land border with the United States.",
+            "answer": "What is Canada?",
+            "id": "jeopardy0-0",
+            "category": "Borders and Backyard Neighbors",
+            "value": 200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This narrow Central American nation connects two continents while hosting a famous shipping shortcut.",
+            "answer": "What is Panama?",
+            "id": "jeopardy0-1",
+            "category": "Borders and Backyard Neighbors",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This southern African nation borders two oceans and completely surrounds the smaller kingdom of Lesotho.",
+            "answer": "What is South Africa?",
+            "id": "jeopardy0-2",
+            "category": "Borders and Backyard Neighbors",
+            "value": 600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This giant nation borders ten South American territories, including France through an overseas region.",
+            "answer": "What is Brazil?",
+            "id": "jeopardy0-3",
+            "category": "Borders and Backyard Neighbors",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This landlocked Alpine nation has eight neighbors, sitting south of Germany and west of Hungary.",
+            "answer": "What is Austria?",
+            "id": "jeopardy0-4",
+            "category": "Borders and Backyard Neighbors",
+            "value": 1000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "jeopardy1",
+        "name": "Wild Migrations and Creature Detours",
+        "clues": [
+          {
+            "clue": "This orange-and-black insect migrates south from Canada to cozy Mexican forests every autumn.",
+            "answer": "What is the monarch butterfly?",
+            "id": "jeopardy1-0",
+            "category": "Wild Migrations and Creature Detours",
+            "value": 200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This flightless Antarctic bird marches inland each winter to balance a single egg on its feet.",
+            "answer": "What is the emperor penguin?",
+            "id": "jeopardy1-1",
+            "category": "Wild Migrations and Creature Detours",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This horned African grazer crosses crocodile-filled rivers each year during the Serengeti's circular trek.",
+            "answer": "What is the wildebeest?",
+            "id": "jeopardy1-2",
+            "category": "Wild Migrations and Creature Detours",
+            "value": 600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This small seabird flies nearly pole to pole annually, enjoying two summers without ever truly wintering.",
+            "answer": "What is the Arctic tern?",
+            "id": "jeopardy1-3",
+            "category": "Wild Migrations and Creature Detours",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This coastal giant hugs Pacific shorelines between icy northern feeding grounds and warm Mexican birthing lagoons.",
+            "answer": "What is the gray whale?",
+            "id": "jeopardy1-4",
+            "category": "Wild Migrations and Creature Detours",
+            "value": 1000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "jeopardy2",
+        "name": "On-Screen Road Trips",
+        "clues": [
+          {
+            "clue": "In this Pixar movie, a worried clownfish dad swims toward Sydney to rescue his captured son.",
+            "answer": "What is Finding Nemo?",
+            "id": "jeopardy2-0",
+            "category": "On-Screen Road Trips",
+            "value": 200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Four mismatched travelers follow a yellow brick road hoping an unseen ruler grants their wishes.",
+            "answer": "What is The Wizard of Oz?",
+            "id": "jeopardy2-1",
+            "category": "On-Screen Road Trips",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "In this animated comedy, a hotshot racer gets stuck along Route 66 and learns from small-town neighbors.",
+            "answer": "What is Cars?",
+            "id": "jeopardy2-2",
+            "category": "On-Screen Road Trips",
+            "value": 600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "A polite Alabama veteran crosses America on foot repeatedly before abruptly stopping in Monument Valley.",
+            "answer": "What is Forrest Gump?",
+            "id": "jeopardy2-3",
+            "category": "On-Screen Road Trips",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "A television star tries sailing away from his island town, only to crash into a painted sky.",
+            "answer": "What is The Truman Show?",
+            "id": "jeopardy2-4",
+            "category": "On-Screen Road Trips",
+            "value": 1000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "jeopardy3",
+        "name": "Headlines on the Move",
+        "clues": [
+          {
+            "clue": "In April 2024, millions traveled inside a narrow North American path to watch midday turn dark.",
+            "answer": "What is a solar eclipse?",
+            "id": "jeopardy3-0",
+            "category": "Headlines on the Move",
+            "value": 200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This pop star's record-breaking concert tour mapped stadium stops across five continents from 2023 to 2024.",
+            "answer": "Who is Taylor Swift?",
+            "id": "jeopardy3-1",
+            "category": "Headlines on the Move",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "In 2024, this host city skipped a stadium parade and floated Olympic athletes down its central river.",
+            "answer": "What is Paris?",
+            "id": "jeopardy3-2",
+            "category": "Headlines on the Move",
+            "value": 600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "In 2021, one wedged container ship stalled global trade by blocking this shortcut between two seas.",
+            "answer": "What is the Suez Canal?",
+            "id": "jeopardy3-3",
+            "category": "Headlines on the Move",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This private low-orbit network often looks like a moving train of lights above remote travelers.",
+            "answer": "What is Starlink?",
+            "id": "jeopardy3-4",
+            "category": "Headlines on the Move",
+            "value": 1000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "jeopardy4",
+        "name": "Soundtracks and Zip Codes",
+        "clues": [
+          {
+            "clue": "John Denver sang about taking country roads home to this mountainous state bordering Ohio and Maryland.",
+            "answer": "What is West Virginia?",
+            "id": "jeopardy4-0",
+            "category": "Soundtracks and Zip Codes",
+            "value": 200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This Tennessee city is nicknamed Music City and serves as the home of country music.",
+            "answer": "What is Nashville?",
+            "id": "jeopardy4-1",
+            "category": "Soundtracks and Zip Codes",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Named for Detroit's car factories, this soul label recorded classics inside a modest house on West Grand.",
+            "answer": "What is Motown?",
+            "id": "jeopardy4-2",
+            "category": "Soundtracks and Zip Codes",
+            "value": 600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Every April, music fans detour into a dry Southern California valley for this twin-weekend festival.",
+            "answer": "What is Coachella?",
+            "id": "jeopardy4-3",
+            "category": "Soundtracks and Zip Codes",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Built by a steel tycoon in 1891, this Manhattan venue anchors a classic joke about practicing.",
+            "answer": "What is Carnegie Hall?",
+            "id": "jeopardy4-4",
+            "category": "Soundtracks and Zip Codes",
+            "value": 1000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "jeopardy5",
+        "name": "Detours in Earth and Animal Science",
+        "clues": [
+          {
+            "clue": "This handheld navigation tool keeps a painted needle pointing toward Earth's north side.",
+            "answer": "What is a compass?",
+            "id": "jeopardy5-0",
+            "category": "Detours in Earth and Animal Science",
+            "value": 200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Visible from space, this living underwater wall stretches along Australia's northeastern coastline.",
+            "answer": "What is the Great Barrier Reef?",
+            "id": "jeopardy5-1",
+            "category": "Detours in Earth and Animal Science",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This horseshoe-shaped Pacific zone links frequent earthquakes across Alaska, Japan, and South America's west edge.",
+            "answer": "What is the Ring of Fire?",
+            "id": "jeopardy5-2",
+            "category": "Detours in Earth and Animal Science",
+            "value": 600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "These tropical insects carve wide highway trails across jungle floors to haul cut foliage back underground.",
+            "answer": "What are leafcutter ants?",
+            "id": "jeopardy5-3",
+            "category": "Detours in Earth and Animal Science",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "About fifty miles of icy water separate Russia and Alaska here, where ancient travelers crossed on foot.",
+            "answer": "What is the Bering Strait?",
+            "id": "jeopardy5-4",
+            "category": "Detours in Earth and Animal Science",
+            "value": 1000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      }
+    ]
+  },
+  "doubleJeopardy": {
+    "round": "doubleJeopardy",
+    "categories": [
+      {
+        "id": "doubleJeopardy0",
+        "name": "Double-Duty Words",
+        "clues": [
+          {
+            "clue": "This word names both a popular Thanksgiving bird and a country straddling Europe and Asia.",
+            "answer": "What is turkey?",
+            "id": "doubleJeopardy0-0",
+            "category": "Double-Duty Words",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "A baseball hitter swings this word, while a nocturnal mammal of the same name actually flies.",
+            "answer": "What is a bat?",
+            "id": "doubleJeopardy0-1",
+            "category": "Double-Duty Words",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This name belongs to both a tall wading bird and the skyscraper tower lifting steel beams.",
+            "answer": "What is a crane?",
+            "id": "doubleJeopardy0-2",
+            "category": "Double-Duty Words",
+            "value": 1200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "It sounds like North America's largest antlered deer, yet it names a whipped French chocolate dessert.",
+            "answer": "What is mousse?",
+            "id": "doubleJeopardy0-3",
+            "category": "Double-Duty Words",
+            "value": 1600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Chemists count particles with this word, spies hunt for one, and lawns hide its digging namesake.",
+            "answer": "What is a mole?",
+            "id": "doubleJeopardy0-4",
+            "category": "Double-Duty Words",
+            "value": 2000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "doubleJeopardy1",
+        "name": "Punny Passport Stamps",
+        "clues": [
+          {
+            "clue": "This British nation shares a spoken name with the largest mammals swimming in Earth's oceans.",
+            "answer": "What is Wales?",
+            "id": "doubleJeopardy1-0",
+            "category": "Punny Passport Stamps",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Spelled just like a polite word for pleasant, this sunny French city hugs the Mediterranean coast.",
+            "answer": "What is Nice?",
+            "id": "doubleJeopardy1-1",
+            "category": "Punny Passport Stamps",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This volcanic Indonesian island shares its name with both a programming language and morning coffee slang.",
+            "answer": "What is Java?",
+            "id": "doubleJeopardy1-2",
+            "category": "Punny Passport Stamps",
+            "value": 1200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This landlocked African nation shares its name with the tiny paper tab left on punched ballots.",
+            "answer": "What is Chad?",
+            "id": "doubleJeopardy1-3",
+            "category": "Punny Passport Stamps",
+            "value": 1600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Sitting at the Arabian Peninsula's southeastern tip, this sultanate sounds like a two-word sigh of frustration.",
+            "answer": "What is Oman?",
+            "id": "doubleJeopardy1-4",
+            "category": "Punny Passport Stamps",
+            "value": 2000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "doubleJeopardy2",
+        "name": "Titles With a Twist",
+        "clues": [
+          {
+            "clue": "A royal female monarch shares her title with the rock band behind Bohemian Rhapsody.",
+            "answer": "What is Queen?",
+            "id": "doubleJeopardy2-0",
+            "category": "Titles With a Twist",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "The wild extra card in a deck shares this name with Batman's grinning green-haired rival.",
+            "answer": "What is the Joker?",
+            "id": "doubleJeopardy2-1",
+            "category": "Titles With a Twist",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Combining a rhythm term and a bug pun, this Liverpool quartet reshaped sixties pop music forever.",
+            "answer": "Who are The Beatles?",
+            "id": "doubleJeopardy2-2",
+            "category": "Titles With a Twist",
+            "value": 1200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This word means evil, serves as Boston slang for very, and titles a musical about a misunderstood witch.",
+            "answer": "What is Wicked?",
+            "id": "doubleJeopardy2-3",
+            "category": "Titles With a Twist",
+            "value": 1600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This sheet-music term for a closing section doubles as an acronym titling a hearing-teen drama.",
+            "answer": "What is CODA?",
+            "id": "doubleJeopardy2-4",
+            "category": "Titles With a Twist",
+            "value": 2000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "doubleJeopardy3",
+        "name": "Headlines in Plain English",
+        "clues": [
+          {
+            "clue": "Once just fluffy sky water, this everyday word now also names remote internet data storage.",
+            "answer": "What is the cloud?",
+            "id": "doubleJeopardy3-0",
+            "category": "Headlines in Plain English",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This microscopic germ shares its name with malicious code that sneaks onto laptops and steals files.",
+            "answer": "What is a virus?",
+            "id": "doubleJeopardy3-1",
+            "category": "Headlines in Plain English",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Pronounced like a relaxing lake hobby, this cyber scam lures people into emailing secret passwords.",
+            "answer": "What is phishing?",
+            "id": "doubleJeopardy3-2",
+            "category": "Headlines in Plain English",
+            "value": 1200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Blowing up a party balloon shares its name with the economic spike raising grocery prices worldwide.",
+            "answer": "What is inflation?",
+            "id": "doubleJeopardy3-3",
+            "category": "Headlines in Plain English",
+            "value": 1600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Sewing baskets hold colorful spools of these, which also named Meta's 2023 text-based rival to X.",
+            "answer": "What are Threads?",
+            "id": "doubleJeopardy3-4",
+            "category": "Headlines in Plain English",
+            "value": 2000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "doubleJeopardy4",
+        "name": "Beasts With Day Jobs",
+        "clues": [
+          {
+            "clue": "Named for a toolbox staple, this shark uses a wide T-shaped head to sense hidden prey.",
+            "answer": "What is a hammerhead shark?",
+            "id": "doubleJeopardy4-0",
+            "category": "Beasts With Day Jobs",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Despite an aviation nickname, this furry forest rodent actually glides between trees using stretchy skin flaps.",
+            "answer": "What is a flying squirrel?",
+            "id": "doubleJeopardy4-1",
+            "category": "Beasts With Day Jobs",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Named for a grieving spouse, this shiny spider sports a red hourglass mark on its underside.",
+            "answer": "What is a black widow?",
+            "id": "doubleJeopardy4-2",
+            "category": "Beasts With Day Jobs",
+            "value": 1200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Sharing a woodworker's job title, this insect chews tunnels through damp lumber without actually eating wood.",
+            "answer": "What is a carpenter ant?",
+            "id": "doubleJeopardy4-3",
+            "category": "Beasts With Day Jobs",
+            "value": 1600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "Named for a pocket weapon, this reef crustacean snaps one claw to blast a boiling shockwave bubble.",
+            "answer": "What is a pistol shrimp?",
+            "id": "doubleJeopardy4-4",
+            "category": "Beasts With Day Jobs",
+            "value": 2000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      },
+      {
+        "id": "doubleJeopardy5",
+        "name": "Triple Threat Names",
+        "clues": [
+          {
+            "clue": "A Middle Eastern kingdom shares this surname with the basketball legend who launched famous Air sneakers.",
+            "answer": "What is Jordan?",
+            "id": "doubleJeopardy5-0",
+            "category": "Triple Threat Names",
+            "value": 400,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This name covers the planet closest to the Sun, a silvery thermometer metal, and a Roman messenger.",
+            "answer": "What is Mercury?",
+            "id": "doubleJeopardy5-1",
+            "category": "Triple Threat Names",
+            "value": 800,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "A mythical bird reborn from fiery ashes shares its name with Arizona's sprawling desert state capital.",
+            "answer": "What is Phoenix?",
+            "id": "doubleJeopardy5-2",
+            "category": "Triple Threat Names",
+            "value": 1200,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "North Africa's tallest mountain chain, your top neck vertebra, and a bound geography reference share this name.",
+            "answer": "What is Atlas?",
+            "id": "doubleJeopardy5-3",
+            "category": "Triple Threat Names",
+            "value": 1600,
+            "revealed": false,
+            "answered": false
+          },
+          {
+            "clue": "This name unites a Greek messenger goddess, a flowering perennial, and the eye's light-regulating ring.",
+            "answer": "What is Iris?",
+            "id": "doubleJeopardy5-4",
+            "category": "Triple Threat Names",
+            "value": 2000,
+            "revealed": false,
+            "answered": false
+          }
+        ]
+      }
+    ]
+  },
+  "finalJeopardy": {
+    "clue": "In 1953, a beekeeper and a local guide secretly agreed not to reveal who first stepped onto this summit.",
+    "answer": "What is Mount Everest?",
+    "category": "Climbing Partners"
+  }
+}

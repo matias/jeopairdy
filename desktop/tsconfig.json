@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "paths": { "@/*": ["../*"] },
+    "strict": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "ES2023",
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": ["node", "react", "react-dom"]
+  },
+  "include": ["src"]
+}
