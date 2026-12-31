@@ -69,10 +69,13 @@ function App() {
   const socket = React.useRef<WebSocket>();
   const [data, set] = useState<Data>(),
     [error, fail] = useState(''),
-    [page, go] = useState('library'),
+    [modal, open] = useState<'create' | 'settings'>(),
     [editing, edit] = useState<GameConfig>();
   useEffect(() => {
-    const update = (d: Data) => set({ ...d, now: d.now - performance.now() });
+    const update = (d: Data) => {
+      if (d.s) open(undefined);
+      set({ ...d, now: d.now - performance.now() });
+    };
     if (chromeTV) {
       document.title = 'Jeopairdy — TV Display';
       let stopped = false,
@@ -111,60 +114,37 @@ function App() {
         <p>Connecting to Jeopairdy…</p>
       </main>
     ) : null;
-  return (
-    <main className={tv ? 'tv' : 'host'}>
-      {chromeTV && data.s && !data.sound && (
-        <button
-          className="enable-sound"
-          onClick={() => socket.current?.send('sound')}
-        >
-          Enable TV sound
-        </button>
-      )}
+  async function create(metadata?: GameConfig['metadata']) {
+    const initial = empty();
+    if (metadata) {
+      initial.topics = metadata.topics;
+      initial.difficulty = metadata.difficulty;
+    }
+    await run('draft', initial);
+    fail('');
+    open('create');
+  }
+  function close() {
+    if (!data || data.busy) return;
+    if (modal === 'create') {
+      const d = data.draft;
+      if (
+        (d.rounds.length || d.pending || d.sample) &&
+        !confirm('Discard this unfinished game?')
+      )
+        return;
+      void run('draft', empty());
+    }
+    fail('');
+    open(undefined);
+  }
+  const status = (
+    <>
+      {' '}
       {error && (
         <aside role="alert" onClick={() => fail('')}>
           {error} ×
         </aside>
-      )}
-      {!tv && (
-        <header className="topbar">
-          <div className="grow">
-            <JeopardyTitle />
-          </div>
-          {data.s ? (
-            <>
-              <button onClick={() => run('tv')}>
-                <Icon name="tv" />
-                {data.tvOpen
-                  ? data.external
-                    ? 'Move display'
-                    : 'Show TV window'
-                  : 'Open TV display'}
-              </button>
-              <button onClick={() => run('chromeTV')}>
-                <Icon name="chrome" />
-                Open TV in Chrome
-              </button>
-              <button onClick={() => run('home')}>
-                {data.s.phase === 'finished' ? 'Home' : 'Save & exit'}
-              </button>
-            </>
-          ) : (
-            (['library', 'create', 'settings'] as const).map((x) => (
-              <button
-                key={x}
-                className={page === x ? 'active' : ''}
-                onClick={() => {
-                  go(x);
-                  edit(undefined);
-                }}
-              >
-                <Icon name={x} />
-                {x}
-              </button>
-            ))
-          )}
-        </header>
       )}
       {!tv && data.logError && (
         <aside>
@@ -217,16 +197,78 @@ function App() {
           <button onClick={() => run('logs')}>Open Logs</button>
         </aside>
       )}
+    </>
+  );
+  return (
+    <main className={tv ? 'tv' : 'host'}>
+      {chromeTV && data.s && !data.sound && (
+        <button
+          className="enable-sound"
+          onClick={() => socket.current?.send('sound')}
+        >
+          Enable TV sound
+        </button>
+      )}
+      {!tv && (
+        <header className="topbar">
+          <div className="grow">
+            <JeopardyTitle />
+          </div>
+          {data.s ? (
+            <>
+              <button onClick={() => run('tv')}>
+                <Icon name="tv" />
+                {data.tvOpen
+                  ? data.external
+                    ? 'Move display'
+                    : 'Show TV window'
+                  : 'Open TV display'}
+              </button>
+              <button onClick={() => run('chromeTV')}>
+                <Icon name="chrome" />
+                Open TV in Chrome
+              </button>
+              <button onClick={() => run('home')}>
+                {data.s.phase === 'finished' ? 'Home' : 'Save & exit'}
+              </button>
+            </>
+          ) : (
+            !editing && (
+              <button
+                onClick={() => {
+                  fail('');
+                  open('settings');
+                }}
+              >
+                <Icon name="settings" />
+                Settings
+              </button>
+            )
+          )}
+        </header>
+      )}
+      {modal && !data.s ? (
+        <HostDialog
+          creating={modal === 'create'}
+          busy={!!data.busy}
+          close={close}
+          status={status}
+        >
+          {modal === 'create' ? (
+            <Creator d={data} />
+          ) : (
+            <Settings d={data} close={close} />
+          )}
+        </HostDialog>
+      ) : (
+        status
+      )}
       {data.s ? (
         <Game d={data} s={data.s} />
       ) : tv ? (
         <JeopardyTitle />
       ) : editing ? (
         <Editor g={editing} done={() => edit(undefined)} />
-      ) : page === 'settings' ? (
-        <Settings d={data} />
-      ) : page === 'create' ? (
-        <Creator d={data} />
       ) : (
         <>
           <div className="toolbar row">
@@ -241,7 +283,7 @@ function App() {
                 onChange={(e) => search(e.target.value)}
               />
             </label>
-            <button className="primary" onClick={() => go('create')}>
+            <button className="primary" onClick={() => create()}>
               <Icon name="create" />
               Create Game
             </button>{' '}
@@ -319,49 +361,16 @@ function App() {
                         e.currentTarget.closest('details')!.open = false;
                       }}
                     >
-                      {['Reuse topics', 'Use first round'].map((label, i) => (
-                        <button
-                          key={label}
-                          disabled={
-                            !!data.busy ||
-                            !g.metadata?.topics ||
-                            g.metadata.topics === 'Imported game'
-                          }
-                          onClick={async () => {
-                            if (!g.metadata) return;
-                            const draft = empty();
-                            if (
-                              JSON.stringify(data.draft) !==
-                                JSON.stringify(draft) &&
-                              !confirm(
-                                'Replace your current Create Game draft?',
-                              )
-                            )
-                              return;
-                            await run('draft', {
-                              ...draft,
-                              topics: g.metadata.topics,
-                              difficulty: g.metadata.difficulty,
-                              ...(i === 1 && {
-                                rounds: [
-                                  g.jeopardy.categories.map((c) => ({
-                                    name: c.name,
-                                    clues: c.clues.map(({ clue, answer }) => ({
-                                      clue,
-                                      answer,
-                                    })),
-                                  })),
-                                ],
-                                awaitingApproval: true,
-                              }),
-                            });
-                            go('create');
-                            window.scrollTo(0, 0);
-                          }}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                      <button
+                        disabled={
+                          !!data.busy ||
+                          !g.metadata?.topics ||
+                          g.metadata.topics === 'Imported game'
+                        }
+                        onClick={() => create(g.metadata)}
+                      >
+                        Reuse topics
+                      </button>
                       <button onClick={() => run('export', g.id)}>
                         Export
                       </button>
@@ -394,6 +403,61 @@ function App() {
         </>
       )}
     </main>
+  );
+}
+function HostDialog({
+  creating,
+  busy,
+  close,
+  status,
+  children,
+}: {
+  creating: boolean;
+  busy: boolean;
+  close: () => void;
+  status: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector('textarea')?.focus();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={creating ? 'create-sheet' : 'settings-sheet'}
+      aria-labelledby="sheet-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <div className="sheet-head row">
+        <h1 className="grow" id="sheet-title">
+          {creating ? 'Create Game' : 'Settings'}
+        </h1>
+        {creating && (
+          <button disabled={busy} onClick={close}>
+            Close
+          </button>
+        )}
+      </div>
+      {status}
+      <div className="sheet-body">{children}</div>
+      {!creating && (
+        <div className="sheet-footer row">
+          <button disabled={busy} onClick={close}>
+            Cancel
+          </button>
+          <button disabled={busy} className="primary" form="preferences">
+            Save settings
+          </button>
+        </div>
+      )}
+    </dialog>
   );
 }
 function ModelSetting({
@@ -441,17 +505,20 @@ function ModelSetting({
     </div>
   );
 }
-function Settings({ d }: { d: Data }) {
+function Settings({ d, close }: { d: Data; close: () => void }) {
   const [msg, set] = useState('');
+  const [forget, forgetKey] = useState(false);
   return (
     <section className="settings">
-      <h1>Settings</h1>
       <form
+        id="preferences"
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget;
           const x = Object.fromEntries(new FormData(form));
+          if (d.busy) return;
           await run('settings', {
+            forget,
             ...x,
             seconds: Number(x.seconds),
             search: !!x.search,
@@ -459,7 +526,7 @@ function Settings({ d }: { d: Data }) {
             logging: !!x.logging,
           });
           (form.elements.namedItem('key') as HTMLInputElement).value = '';
-          set('Saved');
+          close();
         }}
       >
         <label>
@@ -476,6 +543,7 @@ function Settings({ d }: { d: Data }) {
         <label>
           Gemini key · encrypted on this Mac
           <input
+            disabled={forget}
             name="key"
             type="password"
             autoComplete="off"
@@ -522,7 +590,6 @@ function Settings({ d }: { d: Data }) {
           answers and scores. Files are unencrypted. You can delete them in
           Finder.
         </p>
-        <button className="primary">Save settings</button>
       </form>
       <button
         disabled={!d.hasKey || !!d.busy}
@@ -533,14 +600,11 @@ function Settings({ d }: { d: Data }) {
       >
         Test saved models
       </button>
-      <button
-        disabled={!d.hasKey}
-        onClick={() => confirm('Remove saved key?') && run('clearKey')}
-      >
-        Forget key
+      <button disabled={!d.hasKey} onClick={() => forgetKey(!forget)}>
+        {forget ? 'Undo key removal' : 'Forget key'}
       </button>{' '}
       <button onClick={() => run('logs')}>Open Logs</button>
-      {msg}
+      {forget ? 'Key will be removed when you save.' : msg}
     </section>
   );
 }
@@ -617,7 +681,8 @@ function Creator({ d }: { d: Data }) {
   async function generate(action: string, input = draft) {
     setCancelled(false);
     const result = await run(action, input);
-    if (result?.awaitingApproval) window.scrollTo(0, 0);
+    if (result?.awaitingApproval || result?.completed)
+      document.querySelector('.sheet-body')?.scrollTo(0, 0);
     if (result?.cancelled) setCancelled(true);
     if (result?.completed) finish(result);
   }
@@ -652,7 +717,6 @@ function Creator({ d }: { d: Data }) {
       )}
       {!result && !d.generating && !locked && (
         <>
-          <h1>Create Game</h1>
           {!d.hasKey && (
             <p>
               Enter your Gemini key in Settings to generate. Prompts and

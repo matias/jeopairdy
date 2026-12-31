@@ -148,8 +148,15 @@ try {
   await h.getByLabel('Review thinking').selectOption('MINIMAL');
   await h.locator('[name=key]').fill('mock');
   await click('Save settings');
-  await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
-  await click('Create');
+  await h.locator('dialog').waitFor({ state: 'detached' });
+  await click('Settings');
+  await h.locator('[name=seconds]').fill('30');
+  await click('Forget key');
+  await click('Cancel');
+  await click('Settings');
+  assert.equal(await h.locator('[name=seconds]').inputValue(), '10');
+  await h.keyboard.press('Escape');
+  await click('Create Game');
   await h.locator('textarea').first().fill('Practice');
   await click('Generate first round');
   await h.getByText('Response 1-0-0', { exact: true }).waitFor();
@@ -178,8 +185,7 @@ try {
   await h.getByText('Response 3-0-0', { exact: true }).waitFor();
   await app.evaluate(() => global.continueBoard());
   await h.getByText('Review first round', { exact: true }).waitFor();
-  await click('Library');
-  await click('Create');
+  await h.keyboard.press('Escape');
   await h.getByText('Response 3-0-1', { exact: true }).waitFor();
   await click('Keep & continue');
   await h.getByText('Response 4-0-0', { exact: true }).waitFor();
@@ -217,7 +223,7 @@ try {
   await h.locator('.creation').getByText('Exampleland 9-1').waitFor();
   await click('Start game');
   await click('Save & exit');
-  await click('Library');
+
   await h.getByText('Practice', { exact: true }).first().waitFor();
   assert.equal(
     await h
@@ -249,9 +255,16 @@ try {
   await click('Cancel');
   const row = h.locator('.saved-game').filter({ hasText: 'Practice' });
   await row.locator('.actions summary').click();
-  await click('Use first round');
-  await h.getByText('Review first round', { exact: true }).waitFor();
-  await h.getByText('Response 3-0-1', { exact: true }).waitFor();
+  assert.equal(await h.getByText('Use first round').count(), 0);
+  await click('Reuse topics');
+  await h.getByText('Category preview').waitFor();
+  assert.equal(await h.locator('textarea').first().inputValue(), 'Practice');
+  await click('Close');
+  await click('Create Game');
+  await h.getByText('Category preview').waitFor();
+  assert.equal(await h.locator('textarea').first().inputValue(), '');
+  await h.keyboard.press('Escape');
+  await h.locator('dialog').waitFor({ state: 'detached' });
   assert.equal(await app.evaluate(() => !!global.unexpectedRequest), false);
   console.log(
     'Cancel, checkpoint recovery, pause, resume, streaming, separate thinking levels, answer history, batch rewrite, warning, tabs and saved game passed',

@@ -34,8 +34,7 @@ try {
   assert.equal(await h.locator('[name=seconds]').inputValue(), '10');
   await h.locator('[name=seconds]').fill('3');
   await click(h, 'Save settings');
-  await h.waitForFunction(() => document.body.innerText.endsWith('Saved'));
-  await click(h, 'Library');
+  await h.locator('dialog').waitFor({ state: 'detached' });
   async function trackAudio(page) {
     await page.evaluate(() => {
       window.cues = [];

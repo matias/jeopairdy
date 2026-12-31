@@ -307,7 +307,6 @@ body:has(.host) {
     column-gap: 32px;
     align-items: start;
   }
-  & .draft > h1,
   & .draft > p {
     grid-column: 1/-1;
     margin: 0 0 16px;
@@ -331,18 +330,18 @@ body:has(.host) {
     max-height: calc(100vh - 160px);
     overflow: auto;
     grid-column: 2;
-    grid-row: 2 / span 4;
+    grid-row: 1 / span 4;
     border-left: 1px solid var(--line);
     padding-left: 26px;
     min-height: 0;
   }
   & .draft:has(> p) .samples {
-    grid-row-start: 3;
+    grid-row-start: 2;
   }
   & .samples .row {
     position: sticky;
     top: 0;
-    background: #0d162a;
+    background: #101d34;
     padding-bottom: 6px;
     margin-bottom: 12px;
   }
@@ -816,5 +815,71 @@ body:has(.host) {
 @media (max-width: 760px) {
   .host .final-options {
     grid-template-columns: 1fr;
+  }
+}
+body:has(.host dialog:modal) {
+  overflow: hidden;
+}
+.host dialog:modal {
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(740px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  background: #101d34;
+  color: inherit;
+  border: 1px solid #455573;
+  border-radius: 14px;
+  box-shadow: 0 20px 80px #0009;
+  overflow: hidden;
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  &::backdrop {
+    background: #030917a8;
+    backdrop-filter: blur(3px);
+  }
+  &.create-sheet {
+    width: min(1120px, 96vw);
+  }
+  &.create-sheet:has(.creation) {
+    width: min(1540px, 96vw);
+  }
+  & .sheet-head,
+  & .sheet-footer {
+    flex: none;
+    padding: 14px 20px;
+    margin: 0;
+    background: var(--surface);
+  }
+  & .sheet-head {
+    border-bottom: 1px solid var(--line);
+  }
+  & .sheet-head h1 {
+    font-size: 17px;
+    margin: 0;
+  }
+  & .sheet-footer {
+    border-top: 1px solid var(--line);
+    justify-content: flex-end;
+  }
+  & .sheet-body {
+    overflow: auto;
+    padding: 16px 20px;
+    overscroll-behavior: contain;
+  }
+  & .settings {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  & .progress {
+    position: static;
+    margin: 0;
+  }
+  & .sheet-body .creation b {
+    top: 0;
   }
 }

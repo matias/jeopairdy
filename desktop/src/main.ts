@@ -410,7 +410,8 @@ async function start() {
         data.generationThinking,
       );
       const reviewThinking = thinkingLevel(data.review, data.reviewThinking);
-      if (data.key) {
+      if (data.forget) db.put('key', '');
+      else if (data.key) {
         if (!safeStorage.isEncryptionAvailable())
           throw Error('Keychain unavailable');
         db.put(
@@ -431,8 +432,7 @@ async function start() {
       logs.enabled = data.logging !== false;
       db.put('logging', logs.enabled);
       db.put('settings', settings);
-    } else if (action === 'clearKey') db.put('key', '');
-    else if (action === 'delete') {
+    } else if (action === 'delete') {
       library = library.filter((g) => g.id !== data);
       db.put('library', library);
       db.put('report:' + data, []);

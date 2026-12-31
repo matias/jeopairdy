@@ -42,7 +42,11 @@ try {
     tokens: 0,
     hasKey: true,
     draft: empty(),
-    settings: { seconds: 10 },
+    settings: {
+      seconds: 10,
+      model: 'gemini-4-hydrogen',
+      review: 'gemini-helium',
+    },
     library: [
       'Around the table',
       'Shakespeare, film & the stage',
@@ -66,6 +70,13 @@ try {
       p.evaluate((data) => window.update(data), { ...data, ...d });
     async function shot(name) {
       await p.waitForTimeout(120);
+      if (await p.locator('dialog:modal').count()) {
+        const bounds = await p.locator('dialog:modal').boundingBox();
+        assert.ok(
+          bounds.y >= 0 && bounds.y + bounds.height <= p.viewportSize().height,
+          name + ' dialog fits',
+        );
+      }
       console.log(
         width,
         name,
@@ -79,14 +90,17 @@ try {
     }
     await show({});
     await shot('library');
+    await p.getByRole('button', { name: 'Settings' }).click();
+    await shot('settings');
+    await p.keyboard.press('Escape');
     await p.getByLabel('Search games').fill('Shakespeare');
     assert.equal(await p.locator('.saved-game').count(), 1);
     await p.getByLabel('Search games').fill('');
     await p.locator('.actions summary').first().click();
     await p.getByText('Reuse topics').first().click();
     await p.getByText('Category preview').waitFor();
-    await p.getByText('library', { exact: true }).click();
-    await p.getByText('create', { exact: true }).click();
+    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Create Game' }).click();
     await shot('create');
     await show({
       busy: 'Exploring categories',
@@ -102,7 +116,7 @@ try {
     });
     await shot('generation');
     await show({});
-    await p.getByText('library', { exact: true }).click();
+    await p.keyboard.press('Escape');
     await p.getByText('Edit', { exact: true }).first().click();
     await shot('edit');
     await p.getByLabel('Jump to category').selectOption('60');
