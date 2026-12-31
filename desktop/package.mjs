@@ -26,7 +26,32 @@ renameSync(
   resolve(directory, 'default_app.asar'),
 );
 renameSync(contents + '/MacOS/Electron', contents + '/MacOS/Jeopairdy');
+const iconset = resolve(directory, 'Jeopairdy.iconset');
+mkdirSync(iconset, { recursive: true });
+for (const size of [16, 32, 128, 256, 512]) {
+  for (const scale of [1, 2]) {
+    const pixels = String(size * scale);
+    const file =
+      'icon_' + size + 'x' + size + (scale === 2 ? '@2x' : '') + '.png';
+    execFileSync('sips', [
+      '-z',
+      pixels,
+      pixels,
+      'assets/Jeopairdy.png',
+      '--out',
+      resolve(iconset, file),
+    ]);
+  }
+}
+execFileSync('iconutil', [
+  '-c',
+  'icns',
+  iconset,
+  '-o',
+  resources + '/Jeopairdy.icns',
+]);
 for (const [k, v] of Object.entries({
+  CFBundleIconFile: 'Jeopairdy.icns',
   CFBundleIdentifier: 'app.jeopairdy.desktop',
   CFBundleName: 'Jeopairdy',
   CFBundleExecutable: 'Jeopairdy',

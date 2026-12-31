@@ -41,9 +41,9 @@ try {
         prompt,
       );
       if (
-        !url.includes(reviewer ? 'gemini-helium:' : 'gemini-4-hydrogen:') ||
+        !url.includes('gemini-helium:') ||
         generationConfig.thinkingConfig.thinkingLevel !==
-          (reviewer ? 'MINIMAL' : 'MEDIUM')
+          (reviewer ? 'LOW' : 'MEDIUM')
       )
         throw Error('Wrong model settings');
       const payload = (text) => ({
@@ -175,10 +175,16 @@ try {
     'https://aistudio.google.com/api-keys',
   );
 
-  assert.equal(await h.getByLabel('Generation thinking').inputValue(), 'LOW');
+  for (const role of ['Generation', 'Review'])
+    assert.equal(
+      await h.getByLabel(role + ' model').inputValue(),
+      'gemini-helium',
+    );
+  assert.equal(
+    await h.getByLabel('Generation thinking').inputValue(),
+    'MEDIUM',
+  );
   assert.equal(await h.getByLabel('Review thinking').inputValue(), 'LOW');
-  await h.getByLabel('Generation thinking').selectOption('MEDIUM');
-  await h.getByLabel('Review thinking').selectOption('MINIMAL');
   await h.locator('[name=key]').fill('mock');
   await click('Save settings');
   await h.getByText('Category preview').waitFor();

@@ -78,7 +78,9 @@ async function start() {
     }
   >('settings', {
     seconds: 10,
-    model: 'gemini-4-hydrogen',
+    model: 'gemini-helium',
+    generationThinking: 'MEDIUM',
+    reviewThinking: 'LOW',
     review: 'gemini-helium',
     search: false,
   });
