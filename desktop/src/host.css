@@ -129,8 +129,18 @@ body:has(.host) {
   & .topbar .jeopardy-title {
     font-size: 31px;
   }
-  & .topbar .grow {
-    min-width: 140px;
+  & .host-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+    & > span {
+      padding-left: 12px;
+      border-left: 1px solid #465876;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
   }
   & .topbar button {
     text-transform: none;

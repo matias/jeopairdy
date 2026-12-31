@@ -152,7 +152,7 @@ async function start() {
   }
   function create(tvMode: boolean) {
     const win = new BrowserWindow({
-      title: tvMode ? 'Jeopairdy — TV Display' : 'Jeopairdy — Private Host',
+      title: tvMode ? 'Jeopairdy — TV Display' : 'Jeopairdy — Host view',
       width: tvMode ? 1000 : 1240,
       height: tvMode ? 650 : 850,
       minWidth: 780,

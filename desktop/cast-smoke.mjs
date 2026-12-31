@@ -1,4 +1,8 @@
 import { chromium, _electron } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+const sample = JSON.parse(
+  readFileSync('sample_games/pop-culture-news-geography-animals.json', 'utf8'),
+);
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 const app = await _electron.launch({
@@ -11,6 +15,13 @@ const app = await _electron.launch({
 let browser;
 try {
   const host = await app.firstWindow();
+  assert.equal(
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].getTitle(),
+    ),
+    'Jeopairdy — Host view',
+  );
+  await host.getByText('Host View', { exact: true }).waitFor();
   host.setDefaultTimeout(6000);
   await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].webContents.setAudioMuted(true),
@@ -25,7 +36,7 @@ try {
   });
   await host
     .locator('.saved-game')
-    .filter({ hasText: 'Pop culture, news, geography, and animal facts' })
+    .filter({ hasText: sample.metadata.name || sample.metadata.topics })
     .getByText('Load Game', { exact: true })
     .click();
   await host.getByText('Open TV in Chrome').waitFor();
@@ -59,6 +70,7 @@ try {
   await page.goto(url.origin + '/tv');
   await page.getByText('Scan to join').waitFor();
   assert.equal(await page.locator('input,select').count(), 0);
+  assert.equal(await page.getByText('Host View', { exact: true }).count(), 0);
   await page.getByText('Enable TV sound').click();
   await page.waitForFunction(() =>
     window.cues.some((x) => x.endsWith('intro-full.ogg')),
@@ -79,17 +91,9 @@ try {
   await page.locator('.board').waitFor();
   await host.getByText('$200', { exact: true }).nth(5).waitFor();
   await host.getByText('$200', { exact: true }).first().click();
-  await page
-    .getByText(
-      'This breakfast fruit shares its name with a flightless bird from New Zealand.',
-    )
-    .waitFor();
+  await page.getByText(sample.jeopardy.categories[0].clues[0].clue).waitFor();
   await page.reload();
-  await page
-    .getByText(
-      'This breakfast fruit shares its name with a flightless bird from New Zealand.',
-    )
-    .waitFor();
+  await page.getByText(sample.jeopardy.categories[0].clues[0].clue).waitFor();
   assert.equal(await page.locator('.answer').count(), 0);
   for (const frame of frames) {
     assert.equal(frame.library, undefined);

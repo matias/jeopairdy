@@ -213,8 +213,9 @@ function App() {
       )}
       {!tv && (
         <header className="topbar">
-          <div className="grow">
+          <div className="grow host-title">
             <JeopardyTitle />
+            <span>Host View</span>
           </div>
           {data.s ? (
             <>

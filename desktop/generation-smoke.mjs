@@ -99,7 +99,7 @@ try {
         if (
           !prompt.includes('avoidPastAnswers') ||
           (n < 3 && !prompt.includes('milky way')) ||
-          (n < 4 && !prompt.includes('kiwi'))
+          (n < 4 && !prompt.includes('canada'))
         )
           throw Error('missing library history');
         n++;

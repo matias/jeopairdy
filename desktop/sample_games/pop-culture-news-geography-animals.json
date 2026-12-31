@@ -1,59 +1,58 @@
 {
-  "id": "5935f9b3-80b7-4b5d-920c-d15051e49e69",
-  "createdAt": "2026-12-31T00:25:10.536Z",
+  "id": "25b0d389-514f-488f-a069-1118c6315973",
+  "createdAt": "2026-12-31T02:10:22.671Z",
   "metadata": {
-    "name": "Pop culture, news, geography, and animal facts",
-    "topics": "a fun,  mix covering pop culture, recent news, geography, and fun animal facts.",
-    "difficulty": "moderate difficulty"
+    "topics": "a fun mix covering pop culture, recent news, geography, and fun animal facts.",
+    "difficulty": "moderate"
   },
   "jeopardy": {
     "round": "jeopardy",
     "categories": [
       {
         "id": "jeopardy0",
-        "name": "Names Hiding in Plain Sight",
+        "name": "Borders and Backyard Neighbors",
         "clues": [
           {
-            "clue": "This breakfast fruit shares its name with a flightless bird from New Zealand.",
-            "answer": "What is a kiwi?",
+            "clue": "This country shares the world's longest land border with the United States.",
+            "answer": "What is Canada?",
             "id": "jeopardy0-0",
-            "category": "Names Hiding in Plain Sight",
+            "category": "Borders and Backyard Neighbors",
             "value": 200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This yellow rainwear staple takes its name from the Scottish chemist who invented the waterproof fabric.",
-            "answer": "What is a mackintosh?",
+            "clue": "This narrow Central American nation connects two continents while hosting a famous shipping shortcut.",
+            "answer": "What is Panama?",
             "id": "jeopardy0-1",
-            "category": "Names Hiding in Plain Sight",
+            "category": "Borders and Backyard Neighbors",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This handheld computer pointer got its name because its cord looked like a rodent's tail.",
-            "answer": "What is a mouse?",
+            "clue": "This southern African nation borders two oceans and completely surrounds the smaller kingdom of Lesotho.",
+            "answer": "What is South Africa?",
             "id": "jeopardy0-2",
-            "category": "Names Hiding in Plain Sight",
+            "category": "Borders and Backyard Neighbors",
             "value": 600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This buttoned wool sweater is named after a British earl who fought at Balaclava.",
-            "answer": "What is a cardigan?",
+            "clue": "This giant nation borders ten South American territories, including France through an overseas region.",
+            "answer": "What is Brazil?",
             "id": "jeopardy0-3",
-            "category": "Names Hiding in Plain Sight",
+            "category": "Borders and Backyard Neighbors",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This brand of adhesive strips was invented in 1920 by a cotton buyer for his clumsy wife.",
-            "answer": "What is a Band-Aid?",
+            "clue": "This landlocked Alpine nation has eight neighbors, sitting south of Germany and west of Hungary.",
+            "answer": "What is Austria?",
             "id": "jeopardy0-4",
-            "category": "Names Hiding in Plain Sight",
+            "category": "Borders and Backyard Neighbors",
             "value": 1000,
             "revealed": false,
             "answered": false
@@ -62,49 +61,49 @@
       },
       {
         "id": "jeopardy1",
-        "name": "Pop Culture Eponyms",
+        "name": "Wild Migrations and Creature Detours",
         "clues": [
           {
-            "clue": "This plush bear was named for a president who refused to shoot a tied-up animal.",
-            "answer": "What is a teddy bear?",
+            "clue": "This orange-and-black insect migrates south from Canada to cozy Mexican forests every autumn.",
+            "answer": "What is the monarch butterfly?",
             "id": "jeopardy1-0",
-            "category": "Pop Culture Eponyms",
+            "category": "Wild Migrations and Creature Detours",
             "value": 200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This famous yellow arcade character's name comes from a Japanese phrase for opening and closing the mouth.",
-            "answer": "Who is Pac-Man?",
+            "clue": "This flightless Antarctic bird marches inland each winter to balance a single egg on its feet.",
+            "answer": "What is the emperor penguin?",
             "id": "jeopardy1-1",
-            "category": "Pop Culture Eponyms",
+            "category": "Wild Migrations and Creature Detours",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This yellow-ghost app pairs a quick-photo word with a word for casual back-and-forth talk.",
-            "answer": "What is Snapchat?",
+            "clue": "This horned African grazer crosses crocodile-filled rivers each year during the Serengeti's circular trek.",
+            "answer": "What is the wildebeest?",
             "id": "jeopardy1-2",
-            "category": "Pop Culture Eponyms",
+            "category": "Wild Migrations and Creature Detours",
             "value": 600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "Before dropping DVDs by mail, this red-logo service blended two words for web-based cinema.",
-            "answer": "What is Netflix?",
+            "clue": "This small seabird flies nearly pole to pole annually, enjoying two summers without ever truly wintering.",
+            "answer": "What is the Arctic tern?",
             "id": "jeopardy1-3",
-            "category": "Pop Culture Eponyms",
+            "category": "Wild Migrations and Creature Detours",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This iconic rock band got its name from a 1950s song by blues legend Muddy Waters.",
-            "answer": "Who are the Rolling Stones?",
+            "clue": "This coastal giant hugs Pacific shorelines between icy northern feeding grounds and warm Mexican birthing lagoons.",
+            "answer": "What is the gray whale?",
             "id": "jeopardy1-4",
-            "category": "Pop Culture Eponyms",
+            "category": "Wild Migrations and Creature Detours",
             "value": 1000,
             "revealed": false,
             "answered": false
@@ -113,49 +112,49 @@
       },
       {
         "id": "jeopardy2",
-        "name": "Places Named for Something Else",
+        "name": "On-Screen Road Trips",
         "clues": [
           {
-            "clue": "This U.S. state is named after Queen Elizabeth I, known as the Virgin Queen.",
-            "answer": "What is Virginia?",
+            "clue": "In this Pixar movie, a worried clownfish dad swims toward Sydney to rescue his captured son.",
+            "answer": "What is Finding Nemo?",
             "id": "jeopardy2-0",
-            "category": "Places Named for Something Else",
+            "category": "On-Screen Road Trips",
             "value": 200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This South American country takes its name from the equator that runs right through it.",
-            "answer": "What is Ecuador?",
+            "clue": "Four mismatched travelers follow a yellow brick road hoping an unseen ruler grants their wishes.",
+            "answer": "What is The Wizard of Oz?",
             "id": "jeopardy2-1",
-            "category": "Places Named for Something Else",
+            "category": "On-Screen Road Trips",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This European capital's name comes from a legend about a Roman god's twin sons.",
-            "answer": "What is Rome?",
+            "clue": "In this animated comedy, a hotshot racer gets stuck along Route 66 and learns from small-town neighbors.",
+            "answer": "What is Cars?",
             "id": "jeopardy2-2",
-            "category": "Places Named for Something Else",
+            "category": "On-Screen Road Trips",
             "value": 600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This West African giant shares its name with the sweeping river curving through its delta.",
-            "answer": "What is Nigeria?",
+            "clue": "A polite Alabama veteran crosses America on foot repeatedly before abruptly stopping in Monument Valley.",
+            "answer": "What is Forrest Gump?",
             "id": "jeopardy2-3",
-            "category": "Places Named for Something Else",
+            "category": "On-Screen Road Trips",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This Pacific island group honors the Spanish monarch who ruled during its sixteenth-century colonization.",
-            "answer": "What are the Philippines?",
+            "clue": "A television star tries sailing away from his island town, only to crash into a painted sky.",
+            "answer": "What is The Truman Show?",
             "id": "jeopardy2-4",
-            "category": "Places Named for Something Else",
+            "category": "On-Screen Road Trips",
             "value": 1000,
             "revealed": false,
             "answered": false
@@ -164,49 +163,49 @@
       },
       {
         "id": "jeopardy3",
-        "name": "Critters With Secret Titles",
+        "name": "Headlines on the Move",
         "clues": [
           {
-            "clue": "This large spotted cat's name comes from a Native American word meaning he who kills with one leap.",
-            "answer": "What is a jaguar?",
+            "clue": "In April 2024, millions traveled inside a narrow North American path to watch midday turn dark.",
+            "answer": "What is a solar eclipse?",
             "id": "jeopardy3-0",
-            "category": "Critters With Secret Titles",
+            "category": "Headlines on the Move",
             "value": 200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This spotted marsupial scavenger got its fierce name from settlers who heard its eerie nighttime screeches.",
-            "answer": "What is a Tasmanian devil?",
+            "clue": "This pop star's record-breaking concert tour mapped stadium stops across five continents from 2023 to 2024.",
+            "answer": "Who is Taylor Swift?",
             "id": "jeopardy3-1",
-            "category": "Critters With Secret Titles",
+            "category": "Headlines on the Move",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This black-and-white marine mammal's Latin name literally translates to demon from hell.",
-            "answer": "What is an orca?",
+            "clue": "In 2024, this host city skipped a stadium parade and floated Olympic athletes down its central river.",
+            "answer": "What is Paris?",
             "id": "jeopardy3-2",
-            "category": "Critters With Secret Titles",
+            "category": "Headlines on the Move",
             "value": 600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This small desert fox is named after the Arabic word for fox, known for its oversized ears.",
-            "answer": "What is a fennec?",
+            "clue": "In 2021, one wedged container ship stalled global trade by blocking this shortcut between two seas.",
+            "answer": "What is the Suez Canal?",
             "id": "jeopardy3-3",
-            "category": "Critters With Secret Titles",
+            "category": "Headlines on the Move",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This flightless South American bird shares its name with a legendary Greek Titaness.",
-            "answer": "What is a rhea?",
+            "clue": "This private low-orbit network often looks like a moving train of lights above remote travelers.",
+            "answer": "What is Starlink?",
             "id": "jeopardy3-4",
-            "category": "Critters With Secret Titles",
+            "category": "Headlines on the Move",
             "value": 1000,
             "revealed": false,
             "answered": false
@@ -215,49 +214,49 @@
       },
       {
         "id": "jeopardy4",
-        "name": "Everyday Objects, Unexpected Roots",
+        "name": "Soundtracks and Zip Codes",
         "clues": [
           {
-            "clue": "These sturdy blue trousers take their name from Genoa, the Italian port that exported the fabric.",
-            "answer": "What are jeans?",
+            "clue": "John Denver sang about taking country roads home to this mountainous state bordering Ohio and Maryland.",
+            "answer": "What is West Virginia?",
             "id": "jeopardy4-0",
-            "category": "Everyday Objects, Unexpected Roots",
+            "category": "Soundtracks and Zip Codes",
             "value": 200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This writing tool's name comes from a Latin word meaning little tail, referencing an old brush.",
-            "answer": "What is a pencil?",
+            "clue": "This Tennessee city is nicknamed Music City and serves as the home of country music.",
+            "answer": "What is Nashville?",
             "id": "jeopardy4-1",
-            "category": "Everyday Objects, Unexpected Roots",
+            "category": "Soundtracks and Zip Codes",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This round flatbread pocket takes its name from a Greek word meaning simply flattened or cake.",
-            "answer": "What is a pita?",
+            "clue": "Named for Detroit's car factories, this soul label recorded classics inside a modest house on West Grand.",
+            "answer": "What is Motown?",
             "id": "jeopardy4-2",
-            "category": "Everyday Objects, Unexpected Roots",
+            "category": "Soundtracks and Zip Codes",
             "value": 600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This hinged metal desk tool shares its name with a classic brand whose name simply echoed its action.",
-            "answer": "What is a stapler?",
+            "clue": "Every April, music fans detour into a dry Southern California valley for this twin-weekend festival.",
+            "answer": "What is Coachella?",
             "id": "jeopardy4-3",
-            "category": "Everyday Objects, Unexpected Roots",
+            "category": "Soundtracks and Zip Codes",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This soft felt brimmed hat was named after an 1882 play starring actress Sarah Bernhardt.",
-            "answer": "What is a fedora?",
+            "clue": "Built by a steel tycoon in 1891, this Manhattan venue anchors a classic joke about practicing.",
+            "answer": "What is Carnegie Hall?",
             "id": "jeopardy4-4",
-            "category": "Everyday Objects, Unexpected Roots",
+            "category": "Soundtracks and Zip Codes",
             "value": 1000,
             "revealed": false,
             "answered": false
@@ -266,49 +265,49 @@
       },
       {
         "id": "jeopardy5",
-        "name": "Headlines & Modern Coinages",
+        "name": "Detours in Earth and Animal Science",
         "clues": [
           {
-            "clue": "This term for a viral internet image comes from a Greek word meaning imitation.",
-            "answer": "What is a meme?",
+            "clue": "This handheld navigation tool keeps a painted needle pointing toward Earth's north side.",
+            "answer": "What is a compass?",
             "id": "jeopardy5-0",
-            "category": "Headlines & Modern Coinages",
+            "category": "Detours in Earth and Animal Science",
             "value": 200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This electric car brand was named to honor a pioneering Serbian-American inventor of alternating current.",
-            "answer": "What is Tesla?",
+            "clue": "Visible from space, this living underwater wall stretches along Australia's northeastern coastline.",
+            "answer": "What is the Great Barrier Reef?",
             "id": "jeopardy5-1",
-            "category": "Headlines & Modern Coinages",
+            "category": "Detours in Earth and Animal Science",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This recent space telescope honors NASA's second administrator, who led the Apollo program.",
-            "answer": "What is the James Webb Space Telescope?",
+            "clue": "This horseshoe-shaped Pacific zone links frequent earthquakes across Alaska, Japan, and South America's west edge.",
+            "answer": "What is the Ring of Fire?",
             "id": "jeopardy5-2",
-            "category": "Headlines & Modern Coinages",
+            "category": "Detours in Earth and Animal Science",
             "value": 600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "Launched in 2009 under a pseudonym, this ledger-backed currency pairs a binary unit with minted metal.",
-            "answer": "What is Bitcoin?",
+            "clue": "These tropical insects carve wide highway trails across jungle floors to haul cut foliage back underground.",
+            "answer": "What are leafcutter ants?",
             "id": "jeopardy5-3",
-            "category": "Headlines & Modern Coinages",
+            "category": "Detours in Earth and Animal Science",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This OpenAI tool pairs a friendly word for dialogue with an acronym for a text-generating transformer.",
-            "answer": "What is ChatGPT?",
+            "clue": "About fifty miles of icy water separate Russia and Alaska here, where ancient travelers crossed on foot.",
+            "answer": "What is the Bering Strait?",
             "id": "jeopardy5-4",
-            "category": "Headlines & Modern Coinages",
+            "category": "Detours in Earth and Animal Science",
             "value": 1000,
             "revealed": false,
             "answered": false
@@ -322,49 +321,49 @@
     "categories": [
       {
         "id": "doubleJeopardy0",
-        "name": "Border Buddies & Map Quirks",
+        "name": "Double-Duty Words",
         "clues": [
           {
-            "clue": "This large island nation sits just west of Britain and shares no land borders with any country.",
-            "answer": "What is Ireland?",
+            "clue": "This word names both a popular Thanksgiving bird and a country straddling Europe and Asia.",
+            "answer": "What is turkey?",
             "id": "doubleJeopardy0-0",
-            "category": "Border Buddies & Map Quirks",
+            "category": "Double-Duty Words",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This curved Central American country separates the Pacific Ocean from the Caribbean Sea via a famous canal.",
-            "answer": "What is Panama?",
+            "clue": "A baseball hitter swings this word, while a nocturnal mammal of the same name actually flies.",
+            "answer": "What is a bat?",
             "id": "doubleJeopardy0-1",
-            "category": "Border Buddies & Map Quirks",
+            "category": "Double-Duty Words",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This tiny European microstate sits high in the Pyrenees mountains between France and Spain.",
-            "answer": "What is Andorra?",
+            "clue": "This name belongs to both a tall wading bird and the skyscraper tower lifting steel beams.",
+            "answer": "What is a crane?",
             "id": "doubleJeopardy0-2",
-            "category": "Border Buddies & Map Quirks",
+            "category": "Double-Duty Words",
             "value": 1200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This U.S. state borders four Great Lakes and is split into two distinct peninsulas.",
-            "answer": "What is Michigan?",
+            "clue": "It sounds like North America's largest antlered deer, yet it names a whipped French chocolate dessert.",
+            "answer": "What is mousse?",
             "id": "doubleJeopardy0-3",
-            "category": "Border Buddies & Map Quirks",
+            "category": "Double-Duty Words",
             "value": 1600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This river forms a natural border between Texas and Mexico before emptying into the Gulf of Mexico.",
-            "answer": "What is the Rio Grande?",
+            "clue": "Chemists count particles with this word, spies hunt for one, and lawns hide its digging namesake.",
+            "answer": "What is a mole?",
             "id": "doubleJeopardy0-4",
-            "category": "Border Buddies & Map Quirks",
+            "category": "Double-Duty Words",
             "value": 2000,
             "revealed": false,
             "answered": false
@@ -373,49 +372,49 @@
       },
       {
         "id": "doubleJeopardy1",
-        "name": "Animal Migration Routes",
+        "name": "Punny Passport Stamps",
         "clues": [
           {
-            "clue": "Each fall, this orange-and-black butterfly flies thousands of miles south to winter in Mexican forests.",
-            "answer": "What is the monarch butterfly?",
+            "clue": "This British nation shares a spoken name with the largest mammals swimming in Earth's oceans.",
+            "answer": "What is Wales?",
             "id": "doubleJeopardy1-0",
-            "category": "Animal Migration Routes",
+            "category": "Punny Passport Stamps",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "These flightless birds huddle together in Antarctic winters after marching inland to lay eggs.",
-            "answer": "What are emperor penguins?",
+            "clue": "Spelled just like a polite word for pleasant, this sunny French city hugs the Mediterranean coast.",
+            "answer": "What is Nice?",
             "id": "doubleJeopardy1-1",
-            "category": "Animal Migration Routes",
+            "category": "Punny Passport Stamps",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "These large marine mammals travel north to Alaska each summer to feed in icy waters.",
-            "answer": "What are humpback whales?",
+            "clue": "This volcanic Indonesian island shares its name with both a programming language and morning coffee slang.",
+            "answer": "What is Java?",
             "id": "doubleJeopardy1-2",
-            "category": "Animal Migration Routes",
+            "category": "Punny Passport Stamps",
             "value": 1200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "These Pacific whales hug the coast each year, traveling between cold Alaskan waters and warm Baja lagoons.",
-            "answer": "What are gray whales?",
+            "clue": "This landlocked African nation shares its name with the tiny paper tab left on punched ballots.",
+            "answer": "What is Chad?",
             "id": "doubleJeopardy1-3",
-            "category": "Animal Migration Routes",
+            "category": "Punny Passport Stamps",
             "value": 1600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "These nocturnal bats fly up to 50 miles nightly from Texas caves to hunt insects over Mexico.",
-            "answer": "What are Mexican free-tailed bats?",
+            "clue": "Sitting at the Arabian Peninsula's southeastern tip, this sultanate sounds like a two-word sigh of frustration.",
+            "answer": "What is Oman?",
             "id": "doubleJeopardy1-4",
-            "category": "Animal Migration Routes",
+            "category": "Punny Passport Stamps",
             "value": 2000,
             "revealed": false,
             "answered": false
@@ -424,49 +423,49 @@
       },
       {
         "id": "doubleJeopardy2",
-        "name": "Pop Culture Road Trips",
+        "name": "Titles With a Twist",
         "clues": [
           {
-            "clue": "In this 1985 sci-fi hit, a teenager drives a modified DeLorean to travel through time.",
-            "answer": "What is Back to the Future?",
+            "clue": "A royal female monarch shares her title with the rock band behind Bohemian Rhapsody.",
+            "answer": "What is Queen?",
             "id": "doubleJeopardy2-0",
-            "category": "Pop Culture Road Trips",
+            "category": "Titles With a Twist",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "In this 1983 comedy, the Griswold family drives across America to visit Walley World theme park.",
-            "answer": "What is National Lampoon's Vacation?",
+            "clue": "The wild extra card in a deck shares this name with Batman's grinning green-haired rival.",
+            "answer": "What is the Joker?",
             "id": "doubleJeopardy2-1",
-            "category": "Pop Culture Road Trips",
+            "category": "Titles With a Twist",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "In this 2006 comedy, a dysfunctional family piles into a yellow Volkswagen bus heading for California.",
-            "answer": "What is Little Miss Sunshine?",
+            "clue": "Combining a rhythm term and a bug pun, this Liverpool quartet reshaped sixties pop music forever.",
+            "answer": "Who are The Beatles?",
             "id": "doubleJeopardy2-2",
-            "category": "Pop Culture Road Trips",
+            "category": "Titles With a Twist",
             "value": 1200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "In this 1988 buddy comedy, an accountant drives cross-country with a man who hates flying.",
-            "answer": "What is Rain Man?",
+            "clue": "This word means evil, serves as Boston slang for very, and titles a musical about a misunderstood witch.",
+            "answer": "What is Wicked?",
             "id": "doubleJeopardy2-3",
-            "category": "Pop Culture Road Trips",
+            "category": "Titles With a Twist",
             "value": 1600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "In this 1974 thriller, a driver takes a mystery package to Mexico in a hijacked truck.",
-            "answer": "What is The Sugarland Express?",
+            "clue": "This sheet-music term for a closing section doubles as an acronym titling a hearing-teen drama.",
+            "answer": "What is CODA?",
             "id": "doubleJeopardy2-4",
-            "category": "Pop Culture Road Trips",
+            "category": "Titles With a Twist",
             "value": 2000,
             "revealed": false,
             "answered": false
@@ -475,49 +474,49 @@
       },
       {
         "id": "doubleJeopardy3",
-        "name": "News on the Map",
+        "name": "Headlines in Plain English",
         "clues": [
           {
-            "clue": "This massive U.S. waterway links the Great Lakes to the Atlantic Ocean via locks in New York.",
-            "answer": "What is the Erie Canal?",
+            "clue": "Once just fluffy sky water, this everyday word now also names remote internet data storage.",
+            "answer": "What is the cloud?",
             "id": "doubleJeopardy3-0",
-            "category": "News on the Map",
+            "category": "Headlines in Plain English",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "In 2023, wildfires devastated Lahaina, a historic town on this Hawaiian island.",
-            "answer": "What is Maui?",
+            "clue": "This microscopic germ shares its name with malicious code that sneaks onto laptops and steals files.",
+            "answer": "What is a virus?",
             "id": "doubleJeopardy3-1",
-            "category": "News on the Map",
+            "category": "Headlines in Plain English",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This artificial island airport in Japan sits on reclaimed land in Osaka Bay.",
-            "answer": "What is Kansai International Airport?",
+            "clue": "Pronounced like a relaxing lake hobby, this cyber scam lures people into emailing secret passwords.",
+            "answer": "What is phishing?",
             "id": "doubleJeopardy3-2",
-            "category": "News on the Map",
+            "category": "Headlines in Plain English",
             "value": 1200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This European rail tunnel runs beneath the English Channel, connecting Folkestone and Calais.",
-            "answer": "What is the Channel Tunnel?",
+            "clue": "Blowing up a party balloon shares its name with the economic spike raising grocery prices worldwide.",
+            "answer": "What is inflation?",
             "id": "doubleJeopardy3-3",
-            "category": "News on the Map",
+            "category": "Headlines in Plain English",
             "value": 1600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This newly opened Indonesian capital city is being built on the island of Borneo to replace Jakarta.",
-            "answer": "What is Nusantara?",
+            "clue": "Sewing baskets hold colorful spools of these, which also named Meta's 2023 text-based rival to X.",
+            "answer": "What are Threads?",
             "id": "doubleJeopardy3-4",
-            "category": "News on the Map",
+            "category": "Headlines in Plain English",
             "value": 2000,
             "revealed": false,
             "answered": false
@@ -526,49 +525,49 @@
       },
       {
         "id": "doubleJeopardy4",
-        "name": "Critters With Unusual Neighbors",
+        "name": "Beasts With Day Jobs",
         "clues": [
           {
-            "clue": "This tiny cleaner fish swims safely inside the mouths of sharks to eat tiny parasites.",
-            "answer": "What is a cleaner wrasse?",
+            "clue": "Named for a toolbox staple, this shark uses a wide T-shaped head to sense hidden prey.",
+            "answer": "What is a hammerhead shark?",
             "id": "doubleJeopardy4-0",
-            "category": "Critters With Unusual Neighbors",
+            "category": "Beasts With Day Jobs",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This sea fish clings to a shark's belly with a head sucker, hitching rides and eating scraps.",
-            "answer": "What is a remora?",
+            "clue": "Despite an aviation nickname, this furry forest rodent actually glides between trees using stretchy skin flaps.",
+            "answer": "What is a flying squirrel?",
             "id": "doubleJeopardy4-1",
-            "category": "Critters With Unusual Neighbors",
+            "category": "Beasts With Day Jobs",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This small African bird leads honey badgers to beehives so both can share the sweet reward.",
-            "answer": "What is a honeyguide?",
+            "clue": "Named for a grieving spouse, this shiny spider sports a red hourglass mark on its underside.",
+            "answer": "What is a black widow?",
             "id": "doubleJeopardy4-2",
-            "category": "Critters With Unusual Neighbors",
+            "category": "Beasts With Day Jobs",
             "value": 1200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This stinging ocean creature gives safe shelter to a bright orange fish featured in a Pixar film.",
-            "answer": "What is a sea anemone?",
+            "clue": "Sharing a woodworker's job title, this insect chews tunnels through damp lumber without actually eating wood.",
+            "answer": "What is a carpenter ant?",
             "id": "doubleJeopardy4-3",
-            "category": "Critters With Unusual Neighbors",
+            "category": "Beasts With Day Jobs",
             "value": 1600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This crab places stinging sea anemones on its claws to wave like pom-poms against predators.",
-            "answer": "What is a boxer crab?",
+            "clue": "Named for a pocket weapon, this reef crustacean snaps one claw to blast a boiling shockwave bubble.",
+            "answer": "What is a pistol shrimp?",
             "id": "doubleJeopardy4-4",
-            "category": "Critters With Unusual Neighbors",
+            "category": "Beasts With Day Jobs",
             "value": 2000,
             "revealed": false,
             "answered": false
@@ -577,49 +576,49 @@
       },
       {
         "id": "doubleJeopardy5",
-        "name": "Fictional Lands & Neighbors",
+        "name": "Triple Threat Names",
         "clues": [
           {
-            "clue": "This fictional castle in Scotland serves as a boarding school for young witches and wizards.",
-            "answer": "What is Hogwarts?",
+            "clue": "A Middle Eastern kingdom shares this surname with the basketball legend who launched famous Air sneakers.",
+            "answer": "What is Jordan?",
             "id": "doubleJeopardy5-0",
-            "category": "Fictional Lands & Neighbors",
+            "category": "Triple Threat Names",
             "value": 400,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This fictional island in Neverland is home to Peter Pan, Tinker Bell, and the Lost Boys.",
-            "answer": "What is Neverland?",
+            "clue": "This name covers the planet closest to the Sun, a silvery thermometer metal, and a Roman messenger.",
+            "answer": "What is Mercury?",
             "id": "doubleJeopardy5-1",
-            "category": "Fictional Lands & Neighbors",
+            "category": "Triple Threat Names",
             "value": 800,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This fictional coastal town in Maine is the setting for many Stephen King horror stories.",
-            "answer": "What is Derry?",
+            "clue": "A mythical bird reborn from fiery ashes shares its name with Arizona's sprawling desert state capital.",
+            "answer": "What is Phoenix?",
             "id": "doubleJeopardy5-2",
-            "category": "Fictional Lands & Neighbors",
+            "category": "Triple Threat Names",
             "value": 1200,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This fictional African nation is the technologically advanced homeland ruled by the Black Panther.",
-            "answer": "What is Wakanda?",
+            "clue": "North Africa's tallest mountain chain, your top neck vertebra, and a bound geography reference share this name.",
+            "answer": "What is Atlas?",
             "id": "doubleJeopardy5-3",
-            "category": "Fictional Lands & Neighbors",
+            "category": "Triple Threat Names",
             "value": 1600,
             "revealed": false,
             "answered": false
           },
           {
-            "clue": "This fictional desert planet is the sole source of the spice melange in Frank Herbert's sci-fi epic.",
-            "answer": "What is Arrakis?",
+            "clue": "This name unites a Greek messenger goddess, a flowering perennial, and the eye's light-regulating ring.",
+            "answer": "What is Iris?",
             "id": "doubleJeopardy5-4",
-            "category": "Fictional Lands & Neighbors",
+            "category": "Triple Threat Names",
             "value": 2000,
             "revealed": false,
             "answered": false
@@ -629,8 +628,8 @@
     ]
   },
   "finalJeopardy": {
-    "clue": "This river-damming rodent shares its scientific genus with a European country's medieval beaver-pelt currency.",
-    "answer": "What is a beaver?",
-    "category": "Animal Architects"
+    "clue": "In 1953, a beekeeper and a local guide secretly agreed not to reveal who first stepped onto this summit.",
+    "answer": "What is Mount Everest?",
+    "category": "Climbing Partners"
   }
 }
