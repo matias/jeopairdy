@@ -1,3 +1,4 @@
+import manifest from './package.json' with { type: 'json' };
 import { createRequire } from 'node:module';
 import {
   cpSync,
@@ -56,7 +57,8 @@ for (const [k, v] of Object.entries({
   CFBundleName: 'Jeopairdy',
   CFBundleExecutable: 'Jeopairdy',
   CFBundleDisplayName: 'Jeopairdy',
-  CFBundleShortVersionString: '1.0.0',
+  CFBundleVersion: manifest.version,
+  CFBundleShortVersionString: manifest.version,
   NSLocalNetworkUsageDescription:
     'Host Jeopairdy and connect nearby players on your Wi-Fi network.',
 })) {
@@ -65,7 +67,11 @@ for (const [k, v] of Object.entries({
 cpSync('dist', resources + '/app', { recursive: true });
 writeFileSync(
   resources + '/app/package.json',
-  JSON.stringify({ name: 'Jeopairdy', main: 'main.cjs', version: '1.0.0' }),
+  JSON.stringify({
+    name: 'Jeopairdy',
+    main: 'main.cjs',
+    version: manifest.version,
+  }),
 );
 for (const file of ['LICENSE', 'LICENSES.chromium.html'])
   copyFileSync(resolve(source, '..', file), resources + '/' + file);

@@ -37,7 +37,27 @@ The package script builds for the current Mac architecture, creates the Mac icon
 
 From the repository root, run `pnpm --dir desktop dmg`. This rebuilds the app, stages only the app and an Applications shortcut, creates a compressed read-only disk image with `hdiutil` and verifies its checksum. The default Apple Silicon output is `desktop/release/Jeopairdy-arm64.dmg`. For a versioned output directory, use `JEOPAIRDY_RELEASE_DIR=release/1.0.0 pnpm --dir desktop dmg`.
 
-Open the DMG, drag Jeopairdy into Applications and eject the disk image. The app is built for the current architecture. Local builds use an ad hoc signature. For public distribution, arrange Developer ID signing and notarization and test on a separate Mac before publishing.
+Open the DMG, drag Jeopairdy into Applications and eject the disk image. The app is built for the current architecture. Local builds use an ad hoc signature. Use the signed release workflow below for distribution.
+
+## Sign and notarize a Mac release
+
+Use a Mac with Xcode, a valid Developer ID Application certificate with its private key, and a Keychain profile for the same Apple team. If the profile is missing, run `xcrun notarytool store-credentials Jeopairdy` and follow the interactive prompts. Keep credentials in Keychain. Set `JEOPAIRDY_NOTARY_PROFILE` to use another profile. If multiple signing identities are installed, set `JEOPAIRDY_SIGN_IDENTITY` to the exact certificate name or fingerprint from `security find-identity -v -p codesigning`.
+
+Set the version in `desktop/package.json`. From a clean checkout at the repository root, run
+
+```sh
+pnpm --dir desktop release:mac
+```
+
+This runs tests, builds the app, signs nested Electron code and the app with hardened runtime and secure timestamps, creates and signs the DMG, then **uploads the DMG to Apple**. It waits for acceptance, staples and validates the ticket, checks the signature, disk image and Gatekeeper assessment, and prints the SHA-256 digest. Distribute the final DMG from the printed versioned directory under `desktop/release/`. The ticket is stapled to the DMG. No GitHub release is published.
+
+Use `pnpm --dir desktop release:mac --sign-only` to exercise signing without submitting. If the wait times out or stapling fails, use the printed resume command with the original DMG. The submission ID is also saved beside it in a `.submission.json` file.
+
+```sh
+pnpm --dir desktop release:mac --resume SUBMISSION_ID /absolute/path/to/Jeopairdy-arm64.dmg
+```
+
+For a rejection, inspect `xcrun notarytool log SUBMISSION_ID -p Jeopairdy`, correct the issue and build a new release. When upgrading Electron, check the nested binaries in `release.mjs` against the updated framework layout.
 
 ## Code guide
 
