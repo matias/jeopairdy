@@ -842,6 +842,7 @@ body:has(.host dialog:modal) {
     backdrop-filter: blur(3px);
   }
   &.create-sheet {
+    min-height: min(640px, 90vh);
     width: min(1120px, 96vw);
   }
   &.create-sheet:has(.creation) {

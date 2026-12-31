@@ -41,7 +41,7 @@ export function CreationBoard({
       fixing: 'Revising',
       checking: 'Checking',
       warning: 'Needs attention',
-      skipped: 'Skipped',
+      skipped: tab === 2 ? 'Not reviewed' : 'Skipped',
     }[status];
     return (
       <article
@@ -146,9 +146,7 @@ export function CreationBoard({
             <>
               <div className="row">
                 <h3 className="grow">Other Final clues</h3>
-                <small>
-                  Choosing a clue reviews it and updates the saved game.
-                </small>
+                <small>Choose a clue to save it exactly as shown.</small>
               </div>
               <div className="final-options">
                 {draft.candidates.map((c, i) =>

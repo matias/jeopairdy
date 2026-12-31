@@ -562,35 +562,24 @@ export async function refreshClue(
       throw Error('Final is not ready.');
     const previous = d.candidates;
     d.notes.splice(d.finalNotesStart ?? d.notes.length);
+    if (candidate !== undefined) {
+      if (!Number.isInteger(candidate) || !previous[candidate])
+        throw Error('Unknown Final candidate.');
+      d.selectedFinal = candidate;
+      d.final = d.finalPreview = previous[candidate];
+      const cached = d.finalReviews?.[candidate];
+      d.reviews[2] = [cached?.mark ?? 'skipped'];
+      if (cached) d.notes.push(...cached.notes);
+      return d;
+    }
     d.reviews[2] = [];
     delete d.final;
     delete d.finalPreview;
-    if (candidate === undefined) {
-      delete d.candidates;
-      delete d.finalReviews;
-      delete d.recommended;
-      delete d.selectedFinal;
-    } else {
-      if (!previous[candidate]) throw Error('Unknown Final candidate.');
-      d.selectedFinal = candidate;
-      d.finalPreview = previous[candidate];
-      const cached = d.finalReviews?.[candidate];
-      if (cached) {
-        d.final = d.finalPreview;
-        d.notes.push(...cached.notes);
-        d.reviews[2] = [cached.mark];
-        return d;
-      }
-    }
-    await generate(
-      d,
-      ask,
-      checkpoint,
-      search,
-      false,
-      undefined,
-      candidate === undefined ? previous : undefined,
-    );
+    delete d.candidates;
+    delete d.finalReviews;
+    delete d.recommended;
+    delete d.selectedFinal;
+    await generate(d, ask, checkpoint, search, false, undefined, previous);
     return d;
   }
   const mark = d.reviews?.[round]?.[index];

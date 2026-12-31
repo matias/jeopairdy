@@ -22,7 +22,9 @@ try {
     safeStorage.decryptString = () => 'mock';
     let n = 0,
       audits = 0;
+    global.calls = 0;
     global.fetch = async (url, { body, signal }) => {
+      global.calls++;
       const { contents, generationConfig } = JSON.parse(body);
       const prompt = contents[0].parts[0].text;
       if (
@@ -83,7 +85,7 @@ try {
         result = {
           candidates: Array.from({ length: 5 }, (_, i) => ({
             category: 'Geography',
-            clue: 'The imaginary line',
+            clue: 'The imaginary line ' + i,
             answer: 'Exampleland ' + audits + '-' + i,
           })),
         };
@@ -211,7 +213,19 @@ try {
   assert.equal(await h.locator('.creation .checked').count(), 30);
   await h.getByText('Fresh answer 6', { exact: true }).waitFor();
   await click('Final Jeopairdy');
+  const calls = await app.evaluate(() => global.calls);
+  assert.ok(
+    await h
+      .locator('.create-sheet')
+      .evaluate(
+        (el) => el.offsetHeight >= Math.floor(Math.min(640, innerHeight * 0.9)),
+      ),
+  );
   await h.locator('.final-options button').first().click();
+  await h
+    .locator('.creation')
+    .getByText('The imaginary line 0', { exact: true })
+    .waitFor();
   await h.locator('.creation').getByText('Exampleland 7-0').waitFor();
   await h
     .locator('.final-options section')
@@ -219,8 +233,9 @@ try {
     .getByRole('button')
     .click();
   await h.locator('.creation').getByText('Exampleland 7-1').waitFor();
+  assert.equal(await app.evaluate(() => global.calls), calls);
   await click('Generate five new Final clues');
-  await h.locator('.creation').getByText('Exampleland 9-1').waitFor();
+  await h.locator('.creation').getByText('Exampleland 8-1').waitFor();
   await click('Start game');
   await click('Save & exit');
 
