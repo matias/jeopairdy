@@ -2,16 +2,42 @@
 
 This workspace hosts a complete game from a Mac. No Firebase account or Gemini key is needed to play either included game, **Pop culture, news, geography, and animal facts** or **Around the table**. New libraries include both games.
 
-## Run on macOS
+## Build and run on macOS
 
 Use Node 24 or later and the pnpm version in the root package manifest. From the repository root run
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
+pnpm --dir desktop build
 pnpm --dir desktop start
 ```
 
-To package a local build, run `pnpm --dir desktop package` and open `desktop/release/Jeopairdy.app`. The build uses the installed Electron runtime for the current Mac architecture. It is ad hoc signed for local use. It is not notarized for redistribution.
+The build type-checks the desktop workspace and bundles the Electron main process, preload bridge, host and TV display, and phone client into `desktop/dist`. Start rebuilds and launches Electron. Restart after source changes. No Firebase project, hosted web server or API key is needed for local play.
+
+To try a fresh installation without touching your library, run the following after building.
+
+```sh
+pnpm --dir desktop exec electron . --isolated-test
+```
+
+A normal launch uses `~/Library/Application Support/Jeopairdy/games.sqlite`. The isolated flag selects a temporary profile. On first launch, `src/main.ts` seeds the library with the built-in example and [the bundled sample](sample_games/pop-culture-news-geography-animals.json). Updating that JSON requires a rebuild. No manual copy is needed. Existing libraries can use **Import JSON** to add a revised sample.
+
+## Package a local Mac app
+
+Run on macOS with the command-line tools installed.
+
+```sh
+pnpm --dir desktop package
+open desktop/release/Jeopairdy.app
+```
+
+The package script builds for the current Mac architecture, creates the Mac icon from `assets/Jeopairdy.png`, and ad hoc signs and verifies the app. Set `JEOPAIRDY_RELEASE_DIR` to choose a different output directory relative to `desktop/`. Use the same variable when running packaged tests.
+
+**Distribution caveat.** The current build references audio files in the checkout by absolute path. Before distributing a DMG, bundle those assets, verify playback away from the checkout, and arrange Developer ID signing and notarization. The package command produces a local app bundle only.
+
+## Code guide
+
+Read [GAME_ARCHITECTURE.md](../GAME_ARCHITECTURE.md) before changing the game. In `desktop/src`, `main.ts` handles Electron windows, host commands and persistence. `game.ts` owns the rules and `room.ts` serves the LAN clients. `display.tsx` renders the host and public display, while `phone.tsx` handles player input. Keep private host styling in `host.css`. Generation and review live in `generate.ts`, with incremental previews in `stream.ts` and `CreationBoard.tsx`.
 
 ## Cast to NVIDIA SHIELD
 
@@ -58,14 +84,27 @@ Within the dialog, resume an interrupted draft or skip a failed review with a wa
 
 ## Verification
 
+From the repository root, run the fast checks first. The layout check requires Chrome.
+
 ```sh
 pnpm --dir desktop test
-pnpm --dir desktop package
-pnpm --dir desktop smoke
-pnpm build
+pnpm --dir desktop build
+pnpm --dir desktop exec node --import tsx host-check.mjs
 ```
 
-The smoke test opens the packaged app with disposable data, a simulated external screen and two Electron browser windows. It exercises early taps, the countdown, late turns, scoring, Final and session recovery. Allow over a minute for the real Final timer. The hosted production build runs separately.
+After packaging, run these checks sequentially in a graphical macOS session. They launch the built app with disposable data.
+
+```sh
+pnpm --dir desktop smoke
+pnpm --dir desktop exec node generation-smoke.mjs
+pnpm --dir desktop exec node cast-smoke.mjs
+```
+
+- Gameplay covers two simulated phones, a separate TV window, early taps, delayed turns, scoring, Final and session recovery.
+- Generation uses mocked Gemini responses to exercise setup, streaming, checkpoints, repairs, Final choices and saving without spending tokens.
+- Casting opens Chrome and checks the public page, sound, reconnects and redaction. It does not exercise a physical Cast receiver.
+
+Run `pnpm build` separately for changes affecting the hosted app. See the [root README](../README.md) for its environment setup.
 
 Physical checks still matter. Try 4–5 people, then 8 if available. Compare phones in Timing diagnostics, test screen sleep, TV removal and Wi-Fi reconnection. Observe close finishes and ask if the order felt right. Estimated input times cannot prove physical touch order. The browser clock and client input reports assume trusted players. HTTP and WebSockets are local and unencrypted. Use a private network, never expose the port to the internet.
 
@@ -81,7 +120,5 @@ From the repository root run the following with a specific file path from Finder
 pnpm --dir desktop replay "$HOME/Library/Application Support/Jeopairdy/Logs/generation-<id>.jsonl"
 pnpm --dir desktop replay "$HOME/Library/Application Support/Jeopairdy/Logs/game-<id>.jsonl"
 ```
-
-Run `node generation-smoke.mjs` after packaging to exercise the live tabs and batch review with mock Gemini replies in an isolated profile.
 
 Current generation and preview logs, including first-round checkpoints, can exercise the current generation code with recorded model text, offline and without a key. This checks the request sequence and compares output with the original. Changes to prompts or redacted input can make comparison fail. Older completed game logs check the saved Ready checkpoint and notes. Other runs produce a timeline. Game playback is a textual timeline of recorded decisions, not an interactive simulation. Logging is asynchronous, so a crash can lose the last pending writes.
