@@ -349,94 +349,115 @@ function App() {
               <span>Actions</span>
             </div>
           )}
-          {data.library
-            .filter((g) => matchesGame(g, query))
-            .map((g) => (
-              <section key={g.id} className="saved-game">
-                <GameTopics game={g} />
-                <span className="difficulty">{g.metadata?.difficulty}</span>
-                <time dateTime={g.createdAt}>
-                  {new Date(g.createdAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                  <br />
-                  <small>
-                    {new Date(g.createdAt).toLocaleTimeString(undefined, {
-                      hour: 'numeric',
-                      minute: '2-digit',
+          <div
+            className="game-list"
+            role="region"
+            aria-label="Saved games list"
+            tabIndex={0}
+          >
+            {data.library
+              .filter((g) => matchesGame(g, query))
+              .map((g) => (
+                <section key={g.id} className="saved-game">
+                  <GameTopics game={g} />
+                  <span className="difficulty">{g.metadata?.difficulty}</span>
+                  <time dateTime={g.createdAt}>
+                    {new Date(g.createdAt).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
                     })}
-                  </small>
-                </time>
-                <div className="row">
-                  <button onClick={() => edit(g)}>Edit</button>
-                  <details
-                    className="actions"
-                    onBlur={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget))
-                        e.currentTarget.open = false;
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') e.currentTarget.open = false;
-                    }}
-                  >
-                    <summary aria-label="More actions">
-                      <svg
-                        width="18"
-                        height="16"
-                        viewBox="0 0 18 16"
-                        fill="currentColor"
-                      >
-                        {[3, 9, 15].map((cx) => (
-                          <circle key={cx} cx={cx} cy="8" r="1.6" />
-                        ))}
-                      </svg>
-                    </summary>
-                    <div
-                      onClick={(e) => {
-                        e.currentTarget.closest('details')!.open = false;
+                    <br />
+                    <small>
+                      {new Date(g.createdAt).toLocaleTimeString(undefined, {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </small>
+                  </time>
+                  <div className="row">
+                    <button onClick={() => edit(g)}>Edit</button>
+                    <details
+                      className="actions"
+                      onToggle={(e) => {
+                        const menu = e.currentTarget;
+                        if (!menu.open) return;
+                        const bounds = menu
+                          .closest('.game-list')!
+                          .getBoundingClientRect();
+                        const button = menu.getBoundingClientRect();
+                        const below = bounds.bottom - button.bottom;
+                        menu.classList.toggle(
+                          'above',
+                          below < menu.querySelector('div')!.offsetHeight + 5 &&
+                            button.top - bounds.top > below,
+                        );
+                      }}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget))
+                          e.currentTarget.open = false;
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') e.currentTarget.open = false;
                       }}
                     >
-                      <button
-                        disabled={
-                          !!data.busy ||
-                          !g.metadata?.topics ||
-                          g.metadata.topics === 'Imported game'
-                        }
-                        onClick={() => create(g.metadata)}
+                      <summary aria-label="More actions">
+                        <svg
+                          width="18"
+                          height="16"
+                          viewBox="0 0 18 16"
+                          fill="currentColor"
+                        >
+                          {[3, 9, 15].map((cx) => (
+                            <circle key={cx} cx={cx} cy="8" r="1.6" />
+                          ))}
+                        </svg>
+                      </summary>
+                      <div
+                        onClick={(e) => {
+                          e.currentTarget.closest('details')!.open = false;
+                        }}
                       >
-                        Reuse topics
-                      </button>
-                      <button onClick={() => run('export', g.id)}>
-                        Export
-                      </button>
-                      <button
-                        onClick={() =>
-                          confirm('Delete this game?') && run('delete', g.id)
-                        }
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </details>{' '}
-                  <button
-                    className="primary"
-                    disabled={!!data.busy}
-                    onClick={() => {
-                      if (
-                        !data.saved ||
-                        confirm('Replace the saved session with a new game?')
-                      )
-                        run('play', g.id);
-                    }}
-                  >
-                    <Icon name="load" />
-                    Load Game
-                  </button>
-                </div>
-              </section>
-            ))}
+                        <button
+                          disabled={
+                            !!data.busy ||
+                            !g.metadata?.topics ||
+                            g.metadata.topics === 'Imported game'
+                          }
+                          onClick={() => create(g.metadata)}
+                        >
+                          Reuse topics
+                        </button>
+                        <button onClick={() => run('export', g.id)}>
+                          Export
+                        </button>
+                        <button
+                          onClick={() =>
+                            confirm('Delete this game?') && run('delete', g.id)
+                          }
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </details>{' '}
+                    <button
+                      className="primary"
+                      disabled={!!data.busy}
+                      onClick={() => {
+                        if (
+                          !data.saved ||
+                          confirm('Replace the saved session with a new game?')
+                        )
+                          run('play', g.id);
+                      }}
+                    >
+                      <Icon name="load" />
+                      Load Game
+                    </button>
+                  </div>
+                </section>
+              ))}
+          </div>
         </>
       )}
     </main>

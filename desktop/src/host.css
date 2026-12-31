@@ -148,6 +148,24 @@ body:has(.host) {
     color: white;
     border-color: #435f95;
   }
+  &:has(> .game-list) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    & > :not(.game-list) {
+      flex-shrink: 0;
+    }
+  }
+  & .game-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  & .actions.above div {
+    top: auto;
+    bottom: 39px;
+  }
   & .toolbar {
     margin: 0 0 18px;
   }

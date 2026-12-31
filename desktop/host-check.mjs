@@ -90,6 +90,33 @@ try {
     }
     await show({});
     await shot('library');
+    await show({
+      library: Array.from({ length: 30 }, (_, i) => ({
+        ...data.library[0],
+        id: String(i),
+      })),
+    });
+    const list = p.locator('.game-list');
+    const toolbar = await p.locator('.toolbar').boundingBox();
+    await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    assert.ok(await list.evaluate((el) => el.scrollTop > 0));
+    assert.deepEqual(await p.locator('.toolbar').boundingBox(), toolbar);
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollHeight),
+      p.viewportSize().height,
+    );
+    await p.locator('.actions summary').last().click();
+    await p.locator('.actions.above[open]').waitFor();
+    assert.ok(
+      await list.evaluate(
+        (el) =>
+          el.querySelector('.actions[open] div').getBoundingClientRect()
+            .bottom <= el.getBoundingClientRect().bottom,
+      ),
+    );
+    await p.keyboard.press('Escape');
+    await show({});
+
     await p.getByRole('button', { name: 'Settings' }).click();
     await shot('settings');
     await p.keyboard.press('Escape');
