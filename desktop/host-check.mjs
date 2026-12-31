@@ -132,9 +132,7 @@ try {
     await p.getByRole('button', { name: 'Settings' }).click();
     await shot('settings');
     await p.keyboard.press('Escape');
-    await p.getByLabel('Search games').fill('Shakespeare');
-    assert.equal(await p.locator('.saved-game').count(), 1);
-    await p.getByLabel('Search games').fill('');
+    assert.equal(await p.getByLabel('Search games').count(), 0);
     await p.locator('.actions summary').first().click();
     await p.getByText('Reuse topics').first().click();
     await p.getByText('Category preview').waitFor();

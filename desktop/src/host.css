@@ -175,23 +175,6 @@ body:has(.host) {
   & .toolbar .primary {
     order: 4;
   }
-  & .search {
-    position: relative;
-    margin: 0;
-    width: clamp(200px, 24vw, 330px);
-  }
-  & .search svg {
-    position: absolute;
-    left: 10px;
-    top: 9px;
-    color: var(--muted);
-  }
-  & .search input {
-    margin: 0;
-    padding: 6px 10px 6px 33px;
-    width: 100%;
-    background: var(--surface);
-  }
   & .columns,
   & .saved-game {
     display: grid;

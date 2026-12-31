@@ -65,6 +65,7 @@ export interface GameConfig {
   };
   createdAt: string;
   metadata?: {
+    name?: string;
     topics: string;
     difficulty: string;
   };

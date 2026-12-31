@@ -227,6 +227,7 @@ async function start() {
         !s && saved
           ? {
               topics:
+                library.find((g) => g.id === saved?.game.id)?.metadata?.name ||
                 saved.game.metadata?.topics ||
                 saved.game.jeopardy.categories.map((c) => c.name).join(' · '),
               players: saved.players.length,
@@ -238,7 +239,7 @@ async function start() {
       ips: addresses(),
       external: !!external(),
       tvOpen: !!tv,
-      sound: !tv && !room.speaker,
+      sound: false,
     });
     if (room.displays.size || (tv && !tv.isDestroyed())) {
       const view = s && structuredClone(s);
@@ -450,7 +451,10 @@ async function start() {
       db.put('library', library);
       db.put('report:' + data, []);
     } else if (action === 'save') {
-      saveGame(normalize(data), data.id);
+      const game = normalize(data);
+      game.createdAt =
+        library.find((g) => g.id === data.id)?.createdAt ?? game.createdAt;
+      saveGame(game, data.id);
     } else if (action === 'import') {
       const pick = await dialog.showOpenDialog(host, {
         filters: [{ name: 'Game', extensions: ['json'] }],

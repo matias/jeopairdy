@@ -272,10 +272,17 @@ try {
   assert.equal(await h.locator('details[open]').count(), 0);
   await summary.click();
   await h.locator('details p').filter({ hasText: 'Warning' }).waitFor();
+  await h.getByLabel('Game name').fill('Friday trivia');
   await click('Save game');
+  await h.locator('.topics summary').getByText('Friday trivia').waitFor();
   await edit.click();
   await summary.waitFor();
   assert.equal(await h.locator('details[open]').count(), 0);
+  assert.equal(await h.getByLabel('Game name').inputValue(), 'Friday trivia');
+  assert.equal(
+    await h.getByLabel('Topics', { exact: true }).inputValue(),
+    'Practice',
+  );
   await click('Cancel');
   const row = h.locator('.saved-game').filter({ hasText: 'Practice' });
   await row.locator('.actions summary').click();

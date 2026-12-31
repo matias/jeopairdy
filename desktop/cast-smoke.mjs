@@ -59,9 +59,7 @@ try {
   await page.waitForFunction(() =>
     window.cues.some((x) => x.endsWith('intro-full.ogg')),
   );
-  await host.waitForFunction(
-    () => window.playing.length && window.playing.every((a) => a.paused),
-  );
+  assert.equal(await host.evaluate(() => window.playing.length), 0);
   const phone = await browser.newPage();
   phone.setDefaultTimeout(6000);
   await phone.goto(url.href);
@@ -91,6 +89,8 @@ try {
   }
   assert.ok(frames.length > 3);
   await page.close();
+  await host.getByText('Open TV display').waitFor();
+  assert.equal(await host.evaluate(() => window.playing.length), 0);
   console.log(
     'PASS: Chrome public view, audio transfer, reconnect, reload and redaction',
   );

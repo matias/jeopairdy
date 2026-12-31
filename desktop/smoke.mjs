@@ -53,7 +53,7 @@ try {
     );
   await trackAudio(h);
   await click(h, 'Load Game');
-  await heard(h, 'intro-full.ogg');
+  assert.deepEqual(await h.evaluate(() => window.cues), []);
   if (process.env.JEOPAIRDY_CAPTURE)
     await h.screenshot({ path: process.env.JEOPAIRDY_CAPTURE + '-host.png' });
   const url = await h.getByText(/^http:/).textContent();
@@ -62,6 +62,13 @@ try {
   await desktop.evaluate(({ screen }) => {
     const d = screen.getPrimaryDisplay();
     screen.getAllDisplays = () => [d];
+  });
+  await desktop.evaluate(({ app }) => {
+    app.once('web-contents-created', (_, contents) => {
+      contents.once('media-started-playing', () => {
+        global.lobbySound = contents.getURL();
+      });
+    });
   });
   const opened = desktop.waitForEvent('window');
   await click(h, 'Open TV display');
@@ -129,6 +136,7 @@ try {
   }
   const a = await phone('Ada'),
     b = await phone('Ben');
+  assert.match(await desktop.evaluate(() => global.lobbySound || ''), /#tv$/);
   await trackAudio(tv);
   async function boardFill() {
     await tv.waitForFunction(() => {
@@ -231,6 +239,7 @@ try {
   assert.equal(await b.getByPlaceholder('Your answer').count(), 0);
   await click(h, 'Start 8 seconds');
   await heard(tv, 'think.mp3');
+  assert.deepEqual(await h.evaluate(() => window.cues), []);
   console.log('PASS: local playback started for all four cues');
   await b.getByPlaceholder('Your answer').waitFor();
   assert.equal(await a.getByPlaceholder('Your answer').count(), 0);

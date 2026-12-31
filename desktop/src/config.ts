@@ -84,6 +84,9 @@ export function normalize(input: GameConfig): GameConfig {
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     metadata: {
+      ...(input?.metadata?.name?.trim() && {
+        name: required(input.metadata.name),
+      }),
       topics: required(input?.metadata?.topics || 'Imported game'),
       difficulty: required(input?.metadata?.difficulty || 'Mixed'),
     },
