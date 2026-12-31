@@ -885,6 +885,10 @@ body:has(.host dialog:modal) {
   }
 }
 .host .session-resume {
+  & button.end-session {
+    color: #ffbdbd;
+    border-color: #a96877;
+  }
   background: #192f51;
   border: 1px solid #466794;
   margin-bottom: 18px;

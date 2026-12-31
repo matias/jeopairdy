@@ -330,7 +330,10 @@ async function start() {
       if (problem) throw Error(problem);
       return;
     }
-    if (action === 'play' || action === 'resume') {
+    if (action === 'endSession' && saved && !room.state) {
+      db.put('live', null);
+      saved = null;
+    } else if (action === 'play' || action === 'resume') {
       if (!room.port) {
         try {
           await room.start(db.get('port', 0));

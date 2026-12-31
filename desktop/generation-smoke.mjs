@@ -11,7 +11,10 @@ const app = await _electron.launch({
 try {
   const h = await app.firstWindow();
   h.setDefaultTimeout(7000);
+  let endSession = false;
   h.on('dialog', async (d) => {
+    if (endSession && d.message().startsWith('End this session'))
+      return d.accept();
     console.log(d.message());
     await d.dismiss();
   });
@@ -238,6 +241,13 @@ try {
   await h.locator('.creation').getByText('Exampleland 8-1').waitFor();
   await click('Start game');
   await click('Save & exit');
+  await click('End Session');
+  await h.getByRole('button', { name: 'Resume session' }).waitFor();
+  endSession = true;
+  await click('End Session');
+  await h
+    .getByRole('region', { name: 'Saved session' })
+    .waitFor({ state: 'detached' });
 
   await h.getByText('Practice', { exact: true }).first().waitFor();
   assert.equal(

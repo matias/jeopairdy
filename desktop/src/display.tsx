@@ -316,6 +316,19 @@ function App() {
                 {data.saved.players === 1 ? 'player' : 'players'}
                 <div title={data.saved.topics}>{data.saved.topics}</div>
               </div>
+              <button
+                className="end-session"
+                onClick={() => {
+                  if (
+                    confirm(
+                      'End this session and discard all player scores and progress? The game will stay in Saved Games.',
+                    )
+                  )
+                    run('endSession');
+                }}
+              >
+                End Session
+              </button>
               <button className="primary" onClick={() => run('resume')}>
                 Resume session
               </button>
