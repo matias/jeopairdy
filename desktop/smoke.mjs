@@ -52,7 +52,10 @@ try {
       { timeout: 5000 },
     );
   await trackAudio(h);
-  await click(h, 'Load Game');
+  await click(
+    h.locator('.saved-game').filter({ hasText: 'Around the table' }),
+    'Load Game',
+  );
   assert.deepEqual(await h.evaluate(() => window.cues), []);
   if (process.env.JEOPAIRDY_CAPTURE)
     await h.screenshot({ path: process.env.JEOPAIRDY_CAPTURE + '-host.png' });

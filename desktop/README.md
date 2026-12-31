@@ -1,6 +1,6 @@
 # Jeopairdy Desktop
 
-This workspace hosts a complete game from a Mac. No Firebase account or Gemini key is needed to play the included **Around the table** game.
+This workspace hosts a complete game from a Mac. No Firebase account or Gemini key is needed to play either included game, **Pop culture, news, geography, and animal facts** or **Around the table**. New libraries include both games.
 
 ## Run on macOS
 
@@ -40,7 +40,7 @@ The original sound cues play from this checkout’s `public/jeopardy` folder. If
 
 ## Create your own game
 
-In Settings save a personal Gemini API key and test both model IDs. Generation and review use the Gemini API and can incur charges. The models are editable because access varies. Optional Google Search grounding can incur extra costs. Supplied source text is sent to Google. Never put secrets in source material.
+Choose **Create Game** and then **Open Settings** if prompted. Follow the [Google AI Studio link](https://aistudio.google.com/api-keys) to create a key or paste an existing one. Save settings to return to creation. Generation and review use the Gemini API and can incur charges. The models are editable because access varies. Optional Google Search grounding can incur extra costs. Supplied source text is sent to Google. Never put secrets in source material.
 
 After **Import JSON**, the game appears first in **Saved Games**. Choose **Edit** and enter a **Game name** to rename a game without changing its topics. Clear the name to display the prompt again. Expand a library entry to see its prompt and categories. **Edit** includes a category jump menu. The three-dot menu includes **Export**, **Delete** and **Reuse topics**. Original games stay unchanged. **Reuse topics** copies its topics and difficulty into a fresh, editable draft. It does not send anything to Gemini until you request a preview or generation.
 

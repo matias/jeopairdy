@@ -23,7 +23,11 @@ try {
       return play.call(this);
     };
   });
-  await host.getByText('Load Game', { exact: true }).first().click();
+  await host
+    .locator('.saved-game')
+    .filter({ hasText: 'Pop culture, news, geography, and animal facts' })
+    .getByText('Load Game', { exact: true })
+    .click();
   await host.getByText('Open TV in Chrome').waitFor();
   const url = new URL(await host.getByText(/^http:/).textContent());
   url.hostname = '127.0.0.1';
@@ -73,10 +77,19 @@ try {
   await page.evaluate(() => window.connection.close());
   await page.getByText('Connecting to Jeopairdy…').waitFor();
   await page.locator('.board').waitFor();
+  await host.getByText('$200', { exact: true }).nth(5).waitFor();
   await host.getByText('$200', { exact: true }).first().click();
-  await page.getByText('Our nearest star').waitFor();
+  await page
+    .getByText(
+      'This breakfast fruit shares its name with a flightless bird from New Zealand.',
+    )
+    .waitFor();
   await page.reload();
-  await page.getByText('Our nearest star').waitFor();
+  await page
+    .getByText(
+      'This breakfast fruit shares its name with a flightless bird from New Zealand.',
+    )
+    .waitFor();
   assert.equal(await page.locator('.answer').count(), 0);
   for (const frame of frames) {
     assert.equal(frame.library, undefined);

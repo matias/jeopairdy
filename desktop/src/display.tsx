@@ -68,7 +68,7 @@ function App() {
   const socket = React.useRef<WebSocket>();
   const [data, set] = useState<Data>(),
     [error, fail] = useState(''),
-    [modal, open] = useState<'create' | 'settings'>(),
+    [modal, open] = useState<'create' | 'settings' | 'setup'>(),
     [editing, edit] = useState<GameConfig>();
   useEffect(() => {
     const update = (d: Data) => {
@@ -119,12 +119,15 @@ function App() {
       initial.topics = metadata.topics;
       initial.difficulty = metadata.difficulty;
     }
+    const setup = !data?.hasKey;
+    if (setup && !(await run('requestKey'))) return;
     await run('draft', initial);
     fail('');
-    open('create');
+    open(setup ? 'setup' : 'create');
   }
   function close() {
     if (!data || data.busy) return;
+    if (modal === 'setup') void run('draft', empty());
     if (modal === 'create') {
       const d = data.draft;
       if (
@@ -253,6 +256,7 @@ function App() {
       )}
       {modal && !data.s ? (
         <HostDialog
+          key={modal}
           creating={modal === 'create'}
           busy={!!data.busy}
           close={close}
@@ -261,7 +265,15 @@ function App() {
           {modal === 'create' ? (
             <Creator d={data} />
           ) : (
-            <Settings d={data} close={close} />
+            <Settings
+              d={data}
+              setup={modal === 'setup'}
+              close={() => {
+                fail('');
+                if (modal === 'setup') open('create');
+                else close();
+              }}
+            />
           )}
         </HostDialog>
       ) : (
@@ -545,7 +557,15 @@ function ModelSetting({
     </div>
   );
 }
-function Settings({ d, close }: { d: Data; close: () => void }) {
+function Settings({
+  d,
+  close,
+  setup,
+}: {
+  d: Data;
+  close: () => void;
+  setup: boolean;
+}) {
   const [msg, set] = useState('');
   const [forget, forgetKey] = useState(false);
   return (
@@ -585,11 +605,23 @@ function Settings({ d, close }: { d: Data; close: () => void }) {
           <input
             disabled={forget}
             name="key"
+            required={setup}
+            autoFocus={setup}
             type="password"
             autoComplete="off"
             placeholder={d.hasKey ? 'Saved · leave blank to keep' : 'Enter key'}
           />
         </label>
+        <a
+          className="key-link"
+          href="https://aistudio.google.com/api-keys"
+          onClick={(e) => {
+            e.preventDefault();
+            void run('openKeyPage');
+          }}
+        >
+          Create a Gemini API key in Google AI Studio ↗
+        </a>
         <ModelSetting
           role="Generation"
           model={d.settings.model}

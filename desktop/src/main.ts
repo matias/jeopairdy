@@ -39,6 +39,7 @@ import {
   angles,
 } from './generate';
 import type { GameConfig } from '../../shared/types';
+import sampleGame from '../sample_games/pop-culture-news-geography-animals.json';
 app.setName('Jeopairdy');
 app.setPath(
   'userData',
@@ -62,7 +63,10 @@ async function start() {
     app.getVersion(),
   );
   logs.enabled = db.get('logging', true);
-  let library = db.get<GameConfig[]>('library', [example()]);
+  let library = db.get<GameConfig[] | null>('library', null) ?? [
+    normalize(sampleGame as GameConfig),
+    example(),
+  ];
   db.put('library', library);
   let settings = db.get<
     ThinkingSettings & {
@@ -323,6 +327,20 @@ async function start() {
       if (control && control.id === data) control.change(action);
       return;
     }
+    if (action === 'openKeyPage')
+      return shell.openExternal('https://aistudio.google.com/api-keys');
+    if (action === 'requestKey') {
+      const { response } = await dialog.showMessageBox(host, {
+        type: 'info',
+        message: 'A Gemini API key is required to create games.',
+        detail:
+          'Open Settings to create a key in Google AI Studio or enter an existing key. You can play saved games without a key.',
+        buttons: ['Open Settings', 'Cancel'],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      return response === 0;
+    }
     if (action === 'report') return db.get('report:' + data, []);
     if (action === 'logs') {
       await mkdir(logs.directory, { recursive: true, mode: 0o700 });
@@ -424,6 +442,8 @@ async function start() {
         data.generationThinking,
       );
       const reviewThinking = thinkingLevel(data.review, data.reviewThinking);
+      if (data.key && !data.key.trim())
+        throw Error('Enter a valid Gemini API key.');
       if (data.forget) db.put('key', '');
       else if (data.key) {
         if (!safeStorage.isEncryptionAvailable())

@@ -998,3 +998,10 @@ body:has(.host dialog:modal) {
     margin-top: 3px;
   }
 }
+
+.host .settings .key-link {
+  display: inline-block;
+  margin: -5px 0 14px;
+  color: #a9cbff;
+  text-underline-offset: 3px;
+}

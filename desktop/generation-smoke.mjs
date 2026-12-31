@@ -98,7 +98,8 @@ try {
           throw Error('Expected streaming');
         if (
           !prompt.includes('avoidPastAnswers') ||
-          (n < 4 && !prompt.includes('milky way'))
+          (n < 3 && !prompt.includes('milky way')) ||
+          (n < 4 && !prompt.includes('kiwi'))
         )
           throw Error('missing library history');
         n++;
@@ -146,13 +147,42 @@ try {
   });
   const click = (name) =>
     h.getByRole('button', { name: new RegExp('^' + name + '$', 'i') }).click();
-  await click('Settings');
+  await app.evaluate(({ dialog, shell }) => {
+    global.originalDialog = dialog.showMessageBox;
+    global.requests = 0;
+    dialog.showMessageBox = async (_, options) => {
+      global.options = options;
+      return { response: global.requests++ === 0 ? 1 : 0 };
+    };
+    shell.openExternal = async (url) => {
+      global.keyLink = url;
+    };
+  });
+  await click('Create Game');
+  await h.waitForFunction(() => !document.querySelector('dialog'));
+  await click('Create Game');
+  await h.locator('[name=key]').waitFor();
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = global.originalDialog;
+  });
+  assert.equal(
+    await app.evaluate(() => global.options.buttons[0]),
+    'Open Settings',
+  );
+  await h.getByRole('link', { name: /Google AI Studio/ }).click();
+  assert.equal(
+    await app.evaluate(() => global.keyLink),
+    'https://aistudio.google.com/api-keys',
+  );
+
   assert.equal(await h.getByLabel('Generation thinking').inputValue(), 'LOW');
   assert.equal(await h.getByLabel('Review thinking').inputValue(), 'LOW');
   await h.getByLabel('Generation thinking').selectOption('MEDIUM');
   await h.getByLabel('Review thinking').selectOption('MINIMAL');
   await h.locator('[name=key]').fill('mock');
   await click('Save settings');
+  await h.getByText('Category preview').waitFor();
+  await click('Close');
   await h.locator('dialog').waitFor({ state: 'detached' });
   await click('Settings');
   await h.locator('[name=seconds]').fill('30');
