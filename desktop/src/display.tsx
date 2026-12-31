@@ -45,7 +45,7 @@ type Data = {
   hasKey: boolean;
   logging: boolean;
   logError: boolean;
-  saved: boolean;
+  saved?: Pick<State, 'phase' | 'round'> & { topics: string; players: number };
 };
 declare global {
   interface Window {
@@ -228,7 +228,12 @@ function App() {
                 <Icon name="chrome" />
                 Open TV in Chrome
               </button>
-              <button onClick={() => run('home')}>
+              <button
+                onClick={async () => {
+                  await run('home');
+                  window.scrollTo(0, 0);
+                }}
+              >
                 {data.s.phase === 'finished' ? 'Home' : 'Save & exit'}
               </button>
             </>
@@ -291,12 +296,31 @@ function App() {
               <Icon name="import" />
               Import JSON
             </button>{' '}
-            {data.saved && (
-              <button className="gold" onClick={() => run('resume')}>
+          </div>
+          {data.saved && (
+            <section className="session-resume row" aria-label="Saved session">
+              <div className="grow">
+                <strong>Saved session</strong> ·{' '}
+                {data.saved.phase === 'lobby'
+                  ? 'Lobby'
+                  : data.saved.phase === 'finished'
+                    ? 'Finished'
+                    : ['wagers', 'finalRead', 'write', 'review'].includes(
+                          data.saved.phase,
+                        )
+                      ? 'Final Jeopairdy'
+                      : data.saved.round === 'jeopardy'
+                        ? 'First Round'
+                        : 'Double Jeopairdy'}{' '}
+                · {data.saved.players}{' '}
+                {data.saved.players === 1 ? 'player' : 'players'}
+                <div title={data.saved.topics}>{data.saved.topics}</div>
+              </div>
+              <button className="primary" onClick={() => run('resume')}>
                 Resume session
               </button>
-            )}
-          </div>
+            </section>
+          )}
           {!data.library.length ? (
             <p>No saved games. Create a game or import JSON.</p>
           ) : !data.library.some((g) => matchesGame(g, query)) ? (

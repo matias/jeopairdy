@@ -884,3 +884,23 @@ body:has(.host dialog:modal) {
     top: 0;
   }
 }
+.host .session-resume {
+  background: #192f51;
+  border: 1px solid #466794;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  & .grow {
+    min-width: 0;
+    flex: 1;
+  }
+  & strong {
+    color: var(--accent);
+  }
+  & .grow div {
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 3px;
+  }
+}

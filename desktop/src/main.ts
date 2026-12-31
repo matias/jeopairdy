@@ -223,7 +223,17 @@ async function start() {
       logging: logs.enabled,
       logError: logs.error,
       hasKey: !!db.get('key', ''),
-      saved: !!saved,
+      saved:
+        !s && saved
+          ? {
+              topics:
+                saved.game.metadata?.topics ||
+                saved.game.jeopardy.categories.map((c) => c.name).join(' · '),
+              players: saved.players.length,
+              phase: saved.phase,
+              round: saved.round,
+            }
+          : undefined,
       stats: room.stats(),
       ips: addresses(),
       external: !!external(),

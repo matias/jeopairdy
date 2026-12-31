@@ -31,7 +31,7 @@ The Mac orders eligible presses by estimated touch time with random exact ties. 
 
 ### Recovery and generation
 
-SQLite stores the reusable library, draft, review reports, settings and one live session separately. Reopening preserves completed turns and scores. For safety an interrupted readiness check or empty live window returns to reading. A window with accepted buzzes closes to new presses and preserves the queue. An interrupted Final timer returns to the pre-timer state with saved answers. The server remembers the port when possible. A private reconnect QR can restore identity on a different origin.
+SQLite stores the reusable library, draft, review reports, settings and one live session separately. Reopening preserves completed turns and scores. The host library shows the saved session above search results with its topics, phase, player count and Resume session action. For safety an interrupted readiness check or empty live window returns to reading. A window with accepted buzzes closes to new presses and preserves the queue. An interrupted Final timer returns to the pre-timer state with saved answers. The server remembers the port when possible. A private reconnect QR can restore identity on a different origin.
 
 The private host layout uses `host.css` scoped to `.host`. `HostTools.tsx` provides Library search, expandable prompts and category lists. Creation pairs draft fields with the sample preview. Live play places the player roster, connection timings and score adjustments alongside the board or clue. The TV renders without the host layout wrappers.
 

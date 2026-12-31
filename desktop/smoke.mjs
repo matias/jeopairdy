@@ -232,7 +232,9 @@ try {
     .waitFor();
   assert.equal(await tv.getByText('Submitted').count(), 0);
   await click(h, 'Save & exit');
-  await click(h, 'Resume session');
+  const savedSession = h.getByRole('region', { name: 'Saved session' });
+  await savedSession.getByText(/Final Jeopairdy · 2 players/).waitFor();
+  await savedSession.getByRole('button', { name: 'Resume session' }).click();
   await h.getByText('Start 8 seconds').waitFor();
   const reopening = desktop.waitForEvent('window');
   await click(h, 'Open TV display');
