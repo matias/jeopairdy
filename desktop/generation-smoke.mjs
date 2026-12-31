@@ -184,6 +184,10 @@ try {
   await h.getByText(/Generation cancelled/).waitFor();
   await click('Resume generation');
   await h.getByText('Review first round', { exact: true }).waitFor();
+  const feedback = h.getByLabel('Feedback');
+  assert.ok((await feedback.boundingBox()).height <= 36);
+  await feedback.focus();
+  assert.ok((await feedback.boundingBox()).height >= 70);
   await click('Too hard');
   await click('Too easy');
   assert.match(await h.getByLabel('Feedback').inputValue(), /^Make it harder/);

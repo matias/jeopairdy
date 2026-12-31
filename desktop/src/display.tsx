@@ -866,12 +866,12 @@ function Creator({ d }: { d: Data }) {
               Keep & continue
             </button>
           </div>
-          <div className="row">
+          <div className="row feedback-row">
             <label className="grow">
               Feedback
               <textarea
                 disabled={!!d.busy}
-                rows={2}
+                rows={1}
                 placeholder="What should change?"
                 value={draft.feedback}
                 onChange={(e) => save({ ...draft, feedback: e.target.value })}
