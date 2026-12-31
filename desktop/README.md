@@ -33,7 +33,11 @@ open desktop/release/Jeopairdy.app
 
 The package script builds for the current Mac architecture, creates the Mac icon from `assets/Jeopairdy.png`, and ad hoc signs and verifies the app. Set `JEOPAIRDY_RELEASE_DIR` to choose a different output directory relative to `desktop/`. Use the same variable when running packaged tests.
 
-**Distribution caveat.** The current build references audio files in the checkout by absolute path. Before distributing a DMG, bundle those assets, verify playback away from the checkout, and arrange Developer ID signing and notarization. The package command produces a local app bundle only.
+## Create a disk image
+
+From the repository root, run `pnpm --dir desktop dmg`. This rebuilds the app, stages only the app and an Applications shortcut, creates a compressed read-only disk image with `hdiutil` and verifies its checksum. The default Apple Silicon output is `desktop/release/Jeopairdy-arm64.dmg`. For a versioned output directory, use `JEOPAIRDY_RELEASE_DIR=release/1.0.0 pnpm --dir desktop dmg`.
+
+Open the DMG, drag Jeopairdy into Applications and eject the disk image. The app is built for the current architecture. Local builds use an ad hoc signature. For public distribution, arrange Developer ID signing and notarization and test on a separate Mac before publishing.
 
 ## Code guide
 
@@ -62,7 +66,7 @@ Run `node --import tsx host-check.mjs` from the desktop directory after building
 6. Advance through both boards. Positive scores qualify for Final. While players wager, set **Answer time (seconds)** from 1 to 3,600 (default 60). Choose **Show final clue** to lock wagers. Missing wagers become zero after confirmation. Read the clue, then start the countdown. Finalists type on their phones and tap **Submit**. Look for **Saved** and resubmit revisions before time expires. The last accepted response counts. The host sees who submitted in the player list. Once all finalists submit, choose **Lock answers & start reveals** to finish early or leave the clock running for revisions. Reveal the response and then the wager for each player in ascending score order before ruling correct or incorrect. Each public response and wager stays on the TV through the final scores.
 7. **Save & exit** leaves a resumable session. Choose **Resume session** above the Saved Games list, even after restarting the app. **End Session** discards the saved progress after confirmation and keeps the library game. **Load Game** starts over. If a phone does not reconnect, use **Reconnect** under its score and let only that player scan the private QR code. Starting a fresh game replaces the one saved session.
 
-The original sound cues play from this checkout’s `public/jeopardy` folder. If you move the checkout, rebuild the app to refresh its audio paths.
+The build copies the four files listed in `src/cues.json` from `public/jeopardy` into the app. Native TV plays these bundled files directly. Chrome TV streams them over loopback. Playback works without a source checkout.
 
 ## Create your own game
 

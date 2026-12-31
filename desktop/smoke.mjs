@@ -41,6 +41,8 @@ try {
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = async function () {
         await play.call(this);
+        if (!this.src.startsWith(new URL('audio/', location.href).href))
+          throw Error('Expected bundled TV audio');
         window.cues.push(this.src.split('/').pop());
       };
     });

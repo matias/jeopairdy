@@ -1,7 +1,9 @@
-import { pathToFileURL } from 'node:url';
+import cues from './src/cues.json' with { type: 'json' };
 import { build } from 'esbuild';
-import { mkdirSync, writeFileSync } from 'node:fs';
-mkdirSync('dist', { recursive: true });
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+mkdirSync('dist/audio', { recursive: true });
+for (const file of cues)
+  copyFileSync('../public/jeopardy/' + file, 'dist/audio/' + file);
 for (const name of ['main', 'preload', 'display', 'phone']) {
   const web = ['display', 'phone'].includes(name);
   await build({
@@ -14,7 +16,6 @@ for (const name of ['main', 'preload', 'display', 'phone']) {
     outfile: 'dist/' + name + (web ? '.js' : '.cjs'),
     loader: { '.ttf': 'dataurl', '.otf': 'dataurl' },
     define: {
-      LOCAL_AUDIO: JSON.stringify(pathToFileURL('../public/jeopardy/').href),
       'process.env.NODE_ENV': '"production"',
     },
   });

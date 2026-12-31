@@ -8,6 +8,7 @@
     "start": "pnpm build && electron .",
     "smoke": "node smoke.mjs",
     "test": "node --import tsx --test src/*.test.ts",
+    "dmg": "pnpm package && node dmg.mjs",
     "package": "pnpm build && node package.mjs",
     "replay": "node --import tsx replay.mjs"
   },

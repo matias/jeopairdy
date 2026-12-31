@@ -64,6 +64,8 @@ try {
     window.cues = [];
     HTMLMediaElement.prototype.play = async function () {
       await play.call(this);
+      if (!this.src.startsWith(location.origin + '/audio/'))
+        throw Error('Expected loopback TV audio');
       window.cues.push(this.src);
     };
   });

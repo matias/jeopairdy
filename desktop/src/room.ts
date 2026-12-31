@@ -1,11 +1,4 @@
-import { fileURLToPath } from 'node:url';
-declare const LOCAL_AUDIO: string;
-const cues = [
-  'jeopardy-intro-full.ogg',
-  'jeopardy-think.mp3',
-  'jeopardy-times-up.mp3',
-  'jeopardy-board-fill.mp3',
-];
+import cues from './cues.json';
 import { silent, gameSnapshot, type RecordEvent } from './logs';
 import { createServer } from 'node:http';
 import { createReadStream, readFileSync } from 'node:fs';
@@ -99,7 +92,7 @@ export class Room {
           'Content-Type',
           path.endsWith('ogg') ? 'audio/ogg' : 'audio/mpeg',
         );
-        createReadStream(fileURLToPath(new URL(path.slice(7), LOCAL_AUDIO)))
+        createReadStream(join(this.dir, 'audio', path.slice(7)))
           .on('error', () =>
             res.headersSent ? res.destroy() : res.writeHead(404).end(),
           )

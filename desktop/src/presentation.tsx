@@ -4,8 +4,6 @@ import type { Clue } from '../../shared/types';
 import type { State } from './game';
 import { audioManager } from '../../lib/audio';
 
-declare const LOCAL_AUDIO: string;
-
 // Play the host's existing local files from one window only.
 export function useGameSound(
   s: State,
@@ -33,10 +31,7 @@ export function useGameSound(
               ? 'times-up.mp3'
               : null;
     if (!cue) return;
-    const path =
-      (location.protocol === 'http:' ? '/audio/' : LOCAL_AUDIO) +
-      'jeopardy-' +
-      cue;
+    const path = new URL('audio/jeopardy-' + cue, location.href).href;
     void audioManager.play(path, {
       loop: phase === 'lobby' || phase === 'write',
       volume: phase === 'lobby' ? 0.6 : 1,
